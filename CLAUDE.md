@@ -34,6 +34,7 @@
 - 新遊戲要在 `src/core/GameRegistry.ts` 登錄並把 status 改為 `ready`
 - 共用繪圖與 UI 放 `src/core/`，不要在各遊戲重複實作
 - 純靜態，不得有任何伺服器端程式
+- crowd-gates 為無盡模式：無關卡、無過關，玩到死為止，成績為波數
 
 ## 模式
 - 全域模式 `GameMode = 'casual' | 'normal'`，定義於 `src/core/mode.ts`，預設 `casual`，大廳頂部有切換鈕
@@ -58,7 +59,7 @@
 
 ## 進度清單
 - [x] 步驟 1：專案框架 + 大廳 + 模式切換 + 共用元件 + 部署檔（分支 feat/lobby-framework）
-- [x] 步驟 2a：crowd-gates（含 rng、復原機制）
+- [x] 步驟 2a：crowd-gates（無盡跑酷版）
 - [ ] 步驟 2b：number-tower
 - [ ] 步驟 3：water-sort、pipe-connect
 - [ ] 步驟 4：parking-jam、blackhole

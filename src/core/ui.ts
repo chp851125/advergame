@@ -135,14 +135,14 @@ export function showResultPanel(
   scene: Phaser.Scene,
   type: 'win' | 'lose',
   handlers: ResultHandlers,
-  options: { title?: string; lobbyOnly?: boolean } = {},
+  options: { title?: string; lobbyOnly?: boolean; retryLabel?: string; subtitle?: string } = {},
 ): Phaser.GameObjects.Container {
   const cx = GAME_WIDTH / 2;
   const cy = GAME_HEIGHT / 2;
   const buttons: { label: string; onClick: () => void; color: number }[] = [];
   if (!options.lobbyOnly) {
     if (handlers.next) buttons.push({ label: '下一關', onClick: handlers.next, color: Palette.success });
-    buttons.push({ label: '重新開始', onClick: handlers.retry, color: Palette.secondary });
+    buttons.push({ label: options.retryLabel ?? '重新開始', onClick: handlers.retry, color: Palette.secondary });
   }
   buttons.push({ label: '回大廳', onClick: handlers.lobby, color: Palette.primary });
 
@@ -150,15 +150,17 @@ export function showResultPanel(
   const mask = scene.add.rectangle(cx, cy, GAME_WIDTH, GAME_HEIGHT, Palette.shadow, 0.65).setInteractive();
 
   const w = 540;
-  const h = 220 + buttons.length * 110;
+  const extra = options.subtitle ? 60 : 0;
+  const h = 220 + extra + buttons.length * 110;
   const g = scene.add.graphics();
   g.fillStyle(Palette.shadow, 0.35).fillRoundedRect(-w / 2, -h / 2 + 12, w, h, 40);
   g.fillStyle(Palette.panel, 1).fillRoundedRect(-w / 2, -h / 2, w, h, 40);
   const title = addText(scene, 0, -h / 2 + 100, options.title ?? (type === 'win' ? '過關' : '失敗'), 72,
     type === 'win' ? Palette.success : Palette.danger);
   const panel = scene.add.container(cx, cy, [g, title]);
+  if (options.subtitle) panel.add(addText(scene, 0, -h / 2 + 180, options.subtitle, 30, Palette.ink));
   buttons.forEach((b, i) => {
-    panel.add(createButton(scene, 0, -h / 2 + 235 + i * 110, 360, 84, b.label, b.onClick, b.color));
+    panel.add(createButton(scene, 0, -h / 2 + 235 + extra + i * 110, 360, 84, b.label, b.onClick, b.color));
   });
 
   panel.setScale(0.7).setAlpha(0);
