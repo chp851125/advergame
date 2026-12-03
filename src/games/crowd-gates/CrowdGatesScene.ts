@@ -4,7 +4,7 @@ import { GAME_HEIGHT, GAME_WIDTH, Palette, mixColor } from '../../core/Palette';
 import { getDifficulty } from '../../core/mode';
 import { makeRng } from '../../core/rng';
 import { addText } from '../../core/ui';
-import { ROWS_PER_WAVE, RULES, type Rules, applyOpt, bestFinal, generateBlock } from './generator';
+import { ROWS_PER_WAVE, RULES, type Rules, applyOpt, bestFinal, generateBlock, settle } from './generator';
 import { GATE_COLOR, type OptionView, type Row, createBossRow, createOptionRow, destroyRow, gateLabel } from './rows';
 import { Squad, formatCount } from './Squad';
 import { ensureCrowdTextures } from './textures';
@@ -242,21 +242,29 @@ export class CrowdGatesScene extends BaseGameScene {
       [Palette.primary, Palette.secondary, Palette.accent, Palette.success, Palette.white], 750);
     this.cameras.main.flash(150, 255, 255, 255);
     this.cameras.main.shake(200, 0.01);
-    this.showBanner();
+    const settled = settle(this.count);
+    const cycled = settled !== this.count;
+    if (cycled) {
+      this.count = settled;
+      this.crowd.setCount(this.count);
+    }
+    this.showBanner(cycled);
     this.spawnBlock(NEXT_WAVE_Y);
   }
 
-  private showBanner(): void {
-    const text = addText(this, GAME_WIDTH / 2, -80, `第 ${this.wave} 波`, 100, 0xffe066)
-      .setStroke('#263056', 16)
+  private showBanner(cycled: boolean): void {
+    const line = (y: number, label: string, size: number, color: number) =>
+      addText(this, 0, y, label, size, color).setStroke('#263056', 16);
+    const banner = this.add.container(GAME_WIDTH / 2, -80, [line(0, `第 ${this.wave} 波`, 100, 0xffe066)])
       .setDepth(300);
+    if (cycled) banner.add(line(110, '輪迴！人數 ÷1兆', 56, Palette.white));
     this.tweens.chain({
-      targets: text,
+      targets: banner,
       tweens: [
         { y: 560, duration: 300, ease: 'Back.easeOut' },
-        { alpha: 0, scale: 1.2, delay: 400, duration: 250 },
+        { alpha: 0, scale: 1.2, delay: cycled ? 1200 : 400, duration: 250 },
       ],
-      onComplete: () => text.destroy(),
+      onComplete: () => banner.destroy(),
     });
   }
 
@@ -329,7 +337,7 @@ export class CrowdGatesScene extends BaseGameScene {
         console.warn(`crowd-gates：第 ${wave} 波無解（起始 ${count}，最佳 ${best}，BOSS ${block.boss}）`);
         return;
       }
-      count = best - block.boss;
+      count = settle(best - block.boss);
     }
   }
 }

@@ -5,7 +5,7 @@ import { addText } from '../../core/ui';
 const SPRITE_SCALE = 0.5;
 const GOLDEN_ANGLE = 2.39996;
 
-const UNITS = ['', '萬', '億', '兆', '京', '垓', '秭', '穰'];
+const UNITS = ['', '萬', '億', '兆', '京'];
 
 /** 超過四位數改用中文單位，數字部分最多 4 位 */
 export function formatCount(n: number): string {

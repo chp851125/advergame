@@ -36,7 +36,7 @@
 - 純靜態，不得有任何伺服器端程式
 - crowd-gates 為無盡模式：無關卡、無過關，玩到死為止，成績為波數；每波 10 列加 1 個 BOSS，打倒後走一小段空路接下一波
 - 上一頁防呆（`src/core/backGuard.ts`）：遊戲中按上一頁先詢問是否回大廳，大廳按上一頁先詢問是否離開
-- 大數字用中文單位（萬、億、兆…）顯示
+- 大數字用中文單位（萬、億、兆…）顯示；crowd-gates 每波結算時人數滿 1 兆就除以 1 兆重新輪迴
 
 ## 模式
 - 難度在進入遊戲後選擇（`DifficultyScene`），大廳不放模式切換；各遊戲的難度選項定義於 `GameRegistry` 的 `difficulties`（型別在 `src/core/mode.ts`），不適合分難度的遊戲給空陣列
@@ -63,6 +63,7 @@
 - [x] 步驟 1：專案框架 + 大廳 + 模式切換 + 共用元件 + 部署檔（分支 feat/lobby-framework）
 - [x] 步驟 2a：crowd-gates（無盡跑酷版）
 - [x] 試玩修正：難度改為進遊戲選、10 列一波、×0 陷阱、數字單位、上一頁防呆
+- [x] 試玩修正 2：兆輪迴、普通與困難加速
 - [ ] 步驟 2b：number-tower
 - [ ] 步驟 3：water-sort、pipe-connect
 - [ ] 步驟 4：parking-jam、blackhole

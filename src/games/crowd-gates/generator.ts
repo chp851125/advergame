@@ -24,14 +24,14 @@ export interface Rules {
 
 export const RULES: Record<string, Rules> = {
   easy: { speed: 0.65, boss: [0.3, 0.02, 0.6], zeroChance: 0, wideFrom: 6, enemyFrom: 4, strictFrom: Infinity },
-  normal: { speed: 0.9, boss: [0.45, 0.03, 0.82], zeroChance: 0.15, wideFrom: 3, enemyFrom: 2, strictFrom: 2 },
-  hard: { speed: 1.15, boss: [0.6, 0.04, 0.93], zeroChance: 0.3, wideFrom: 2, enemyFrom: 1, strictFrom: 1 },
+  normal: { speed: 1.4, boss: [0.45, 0.03, 0.82], zeroChance: 0.15, wideFrom: 3, enemyFrom: 2, strictFrom: 2 },
+  hard: { speed: 1.8, boss: [0.6, 0.04, 0.93], zeroChance: 0.3, wideFrom: 2, enemyFrom: 1, strictFrom: 1 },
 };
 
 export const ROWS_PER_WAVE = 10;
 /** 每波最多幾列含乘法，避免人數爆炸 */
 const MAX_MULTIPLY_ROWS = 2;
-const MAX_COUNT = 9999e28;
+const TRILLION = 1e12;
 const MAX_ATTEMPTS = 200;
 const SAMPLES = 200;
 const OP_WEIGHTS: [Op, number][] = [['+', 40], ['*', 25], ['-', 25], ['/', 10]];
@@ -40,11 +40,19 @@ const OP_WEIGHTS: [Op, number][] = [['+', 40], ['*', 25], ['-', 25], ['/', 10]];
 export function applyOpt(count: number, opt: Opt): number {
   if (opt.type === 'enemy') return count - opt.n;
   switch (opt.op) {
-    case '+': return Math.min(MAX_COUNT, count + opt.v);
+    case '+': return count + opt.v;
     case '-': return count - opt.v;
-    case '*': return Math.min(MAX_COUNT, count * opt.v);
+    case '*': return count * opt.v;
     case '/': return Math.floor(count / opt.v);
   }
+}
+
+/**
+ * 波次結算：人數滿 1 兆就除以 1 兆重新輪迴，避免數值溢出。
+ * 下一波的閘門、敵人、BOSS 都依人數產生，因此整體一起縮小。
+ */
+export function settle(count: number): number {
+  return count >= TRILLION ? Math.floor(count / TRILLION) : count;
 }
 
 /** 依固定策略走完整個區塊，0 代表中途全滅 */
