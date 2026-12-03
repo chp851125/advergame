@@ -1,10 +1,11 @@
 import Phaser from 'phaser';
 import { GAMES, type GameDef } from './GameRegistry';
-import { GAME_HEIGHT, GAME_WIDTH, Palette, shade } from './Palette';
+import { GAME_WIDTH, Palette, shade } from './Palette';
 import { getMode } from './mode';
 import { addText, createButton, drawGradientBg, showResultPanel } from './ui';
 
 export const TOP_BAR_HEIGHT = 120;
+const UNDO_LIMIT = 3;
 
 /** 各遊戲目前關卡，只存在記憶體 */
 const progress = new Map<string, number>();
@@ -13,6 +14,8 @@ export abstract class BaseGameScene extends Phaser.Scene {
   protected levelIndex = 0;
   protected gameDef: GameDef;
   private finished = false;
+  private undoLeft = UNDO_LIMIT;
+  private undoButtons: Phaser.GameObjects.Container[] = [];
 
   constructor(id: string) {
     super(id);
@@ -26,10 +29,13 @@ export abstract class BaseGameScene extends Phaser.Scene {
 
   create(): void {
     this.finished = false;
+    this.undoLeft = UNDO_LIMIT;
+    this.undoButtons = [];
     this.levelIndex = Phaser.Math.Clamp(progress.get(this.gameDef.id) ?? 0, 0, this.getTotalLevels() - 1);
     drawGradientBg(this, shade(this.gameDef.color, -0.35), Palette.bgBottom);
     this.createTopBar();
     this.buildLevel(this.levelIndex);
+    this.refreshUndoButton();
   }
 
   private createTopBar(): void {
@@ -38,11 +44,36 @@ export abstract class BaseGameScene extends Phaser.Scene {
     addText(this, GAME_WIDTH / 2, y, `第 ${this.levelIndex + 1} / ${this.getTotalLevels()} 關`, 32).setDepth(500);
     createButton(this, GAME_WIDTH - 110, y, 180, 68, '重新開始', () => this.restartLevel(), Palette.secondary)
       .setDepth(500);
-    if (this.supportsUndo()) {
-      createButton(this, GAME_WIDTH / 2, GAME_HEIGHT - 70, 200, 76, '復原', () => {
-        if (!this.finished) this.undo();
-      }, Palette.neutral).setDepth(500);
+    if (this.supportsUndo()) this.createUndoButton();
+  }
+
+  /** 可用與灰色停用兩顆按鈕疊放，依狀態切換顯示 */
+  private createUndoButton(): void {
+    this.undoButtons = [Palette.accent, Palette.neutral].map((color) =>
+      createButton(this, 110, TOP_BAR_HEIGHT + 48, 180, 64, '復原', () => this.useUndo(), color).setDepth(500),
+    );
+    this.undoButtons[1].disableInteractive().setAlpha(0.7);
+  }
+
+  private useUndo(): void {
+    if (this.finished || !this.canUndo()) return;
+    if (!this.isCasual()) {
+      if (this.undoLeft <= 0) return;
+      this.undoLeft--;
     }
+    this.undo();
+    this.refreshUndoButton();
+  }
+
+  /** 子類別在 canUndo() 結果改變後呼叫 */
+  protected refreshUndoButton(): void {
+    if (this.undoButtons.length === 0) return;
+    const enabled = this.canUndo() && (this.isCasual() || this.undoLeft > 0);
+    const label = this.isCasual() ? '復原' : `復原 (${this.undoLeft})`;
+    this.undoButtons.forEach((button, i) => {
+      (button.list[1] as Phaser.GameObjects.Text).setText(label);
+      button.setVisible(enabled === (i === 0));
+    });
   }
 
   protected win(): void {
@@ -82,6 +113,11 @@ export abstract class BaseGameScene extends Phaser.Scene {
 
   protected supportsUndo(): boolean {
     return false;
+  }
+
+  /** 目前是否有可復原的步驟 */
+  protected canUndo(): boolean {
+    return true;
   }
 
   protected undo(): void {}

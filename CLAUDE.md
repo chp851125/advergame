@@ -56,7 +56,8 @@
 
 ## 進度清單
 - [x] 步驟 1：專案框架 + 大廳 + 模式切換 + 共用元件 + 部署檔（分支 feat/lobby-framework）
-- [ ] 步驟 2：crowd-gates、number-tower
+- [x] 步驟 2a：crowd-gates（含 rng、復原機制）
+- [ ] 步驟 2b：number-tower
 - [ ] 步驟 3：water-sort、pipe-connect
 - [ ] 步驟 4：parking-jam、blackhole
 - [ ] 步驟 5：pin-pull、screw-puzzle
