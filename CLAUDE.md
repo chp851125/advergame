@@ -11,7 +11,7 @@
 ## Git 流程（必須遵守）
 - main = 線上版本，禁止直接在 main 上修改或 commit
 - 每個任務開新分支：feat/xxx、fix/xxx、chore/xxx
-- 任務完成後自動走完整個流程，不需使用者另外指示：commit → push 分支 → 開 PR（必須填 title 與 description）→ merge 到 main → 刪除該功能分支（遠端與本地）→ 切回 main 並 `git pull`
+- 任務完成後自動走完整個流程，已預先授權，不詢問、不停下來等使用者再說一次：commit → push 分支 → 開 PR（必須輸入 title 與 description）→ 直接 merge 到 main → 刪除該功能分支（遠端與本地）→ 切回 main 並 `git pull`
 - 最終狀態：專案只保留 main 分支
 - `npm run build` 未通過或 merge 有衝突時，不得 merge，先回報使用者
 - 禁止：force push、改動與本任務無關的分支
@@ -34,6 +34,7 @@
 - 新遊戲要在 `src/core/GameRegistry.ts` 登錄並把 status 改為 `ready`
 - 共用繪圖與 UI 放 `src/core/`，不要在各遊戲重複實作
 - 純靜態，不得有任何伺服器端程式
+- crowd-gates 為無盡模式：無關卡、無過關，玩到死為止，成績為波數
 
 ## 模式
 - 全域模式 `GameMode = 'casual' | 'normal'`，定義於 `src/core/mode.ts`，預設 `casual`，大廳頂部有切換鈕
@@ -58,7 +59,7 @@
 
 ## 進度清單
 - [x] 步驟 1：專案框架 + 大廳 + 模式切換 + 共用元件 + 部署檔（分支 feat/lobby-framework）
-- [x] 步驟 2a：crowd-gates（含 rng、復原機制）
+- [x] 步驟 2a：crowd-gates（無盡跑酷版）
 - [ ] 步驟 2b：number-tower
 - [ ] 步驟 3：water-sort、pipe-connect
 - [ ] 步驟 4：parking-jam、blackhole

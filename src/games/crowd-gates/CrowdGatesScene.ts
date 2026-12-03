@@ -1,223 +1,325 @@
 import Phaser from 'phaser';
-import { drawBlobHero, fillRoundedGradient } from '../../core/art';
-import { BaseGameScene } from '../../core/BaseGameScene';
-import { GAME_WIDTH, Palette, shade } from '../../core/Palette';
-import { TAP_SLOP, addText } from '../../core/ui';
-import { TOTAL_LEVELS, applyGate, generateLevel, type CrowdLevel, type Gate, type GateOp } from './levels';
+import { BaseGameScene, TOP_BAR_HEIGHT } from '../../core/BaseGameScene';
+import { GAME_HEIGHT, GAME_WIDTH, Palette, mixColor } from '../../core/Palette';
+import { makeRng } from '../../core/rng';
+import { addText } from '../../core/ui';
+import { applyOpt, bestFinal, generateBlock } from './generator';
+import { GATE_COLOR, type OptionView, type Row, createBossRow, createOptionRow, destroyRow, gateLabel } from './rows';
+import { Squad, formatCount } from './Squad';
+import { ensureCrowdTextures } from './textures';
 
-const ROWS_TOP = 385;
-const ROWS_BOTTOM = 975;
-const ROW_WIDTH = 620;
-const GATE_GAP = 20;
-const GATE_MAX_H = 110;
-const BOSS_Y = 255;
-const START = { x: GAME_WIDTH / 2, y: 1090, bubbleY: 1010, scale: 1, bubbleScale: 1 };
-const MAX_BLOBS = 40;
-const DIM_ALPHA = 0.5;
+const CROWD_Y = 1000;
+const MIN_X = 60;
+const MAX_X = 660;
+const BASE_SPEED = 230;
+const FOLLOW_RATE = 15; // 約 0.2 秒到位
+const START_COUNT = 10;
+const FIRST_ROW_Y = 420;
+const ROW_SPACING = 430;
+const BOSS_SPACING = 520;
+const DESPAWN_Y = 1400;
+const HORIZON = 270;
+const BOSS_FIGHT_MS = 500;
 
-const OP_COLOR: Record<GateOp, number> = {
-  '+': Palette.primary,
-  '*': Palette.success,
-  '-': Palette.danger,
-  '/': Palette.secondary,
-};
-const OP_LABEL: Record<GateOp, string> = { '+': '+', '-': '−', '*': '×', '/': '÷' };
-
-type Spot = typeof START;
+/** 本次 session 最高波數，只存在記憶體 */
+let bestWave = 1;
 
 export class CrowdGatesScene extends BaseGameScene {
-  private level!: CrowdLevel;
-  private count = 0;
-  private step = 0;
-  private busy = false;
-  private history: { count: number; spot: Spot }[] = [];
-  private spot: Spot = START;
-  private gates: Phaser.GameObjects.Container[][] = [];
-  private crowd!: Phaser.GameObjects.Container;
-  private blobs: { index: number; hero: Phaser.GameObjects.Container }[] = [];
-  private bubble!: Phaser.GameObjects.Container;
-  private bubbleBg!: Phaser.GameObjects.Graphics;
-  private bubbleText!: Phaser.GameObjects.Text;
-  private boss!: Phaser.GameObjects.Container;
+  private wave = 1;
+  private count = START_COUNT;
+  private rng: () => number = Math.random;
+  private rows: Row[] = [];
+  private crowd!: Squad;
+  private targetX = GAME_WIDTH / 2;
+  private fighting = false;
+  private dead = false;
+  private scrollers: Phaser.GameObjects.TileSprite[] = [];
+  private clouds: Phaser.GameObjects.Image[] = [];
 
   constructor() {
     super('crowd-gates');
   }
 
-  protected getTotalLevels(): number {
-    return TOTAL_LEVELS;
-  }
-
-  protected supportsUndo(): boolean {
+  protected isEndless(): boolean {
     return true;
   }
 
-  protected canUndo(): boolean {
-    return !this.busy && this.history.length > 0;
+  protected supportsUndo(): boolean {
+    return false;
   }
 
-  protected buildLevel(index: number): void {
-    this.level = generateLevel(index);
-    this.count = this.level.start;
-    this.step = 0;
-    this.busy = false;
-    this.history = [];
-    this.spot = START;
-    this.createBoss();
-    this.createGates();
-    this.createCrowd();
-    this.highlightRows();
+  protected getTotalLevels(): number {
+    return 0;
   }
 
-  protected undo(): void {
-    const last = this.history.pop();
-    if (!last) return;
-    this.step--;
-    this.count = last.count;
-    this.spot = last.spot;
-    this.crowd.setPosition(this.spot.x, this.spot.y).setScale(this.spot.scale);
-    this.bubble.setPosition(this.spot.x, this.spot.bubbleY).setScale(this.spot.bubbleScale);
-    this.updateCrowd();
-    this.highlightRows();
+  protected getHudText(): string {
+    return `第 ${this.wave} 波`;
   }
 
-  private createBoss(): void {
-    const x = GAME_WIDTH / 2;
-    this.boss = drawBlobHero(this, x, BOSS_Y, Palette.danger, 1.25);
-    const g = this.add.graphics();
-    g.lineStyle(6, Palette.ink, 1).lineBetween(-28, -24, -7, -16).lineBetween(28, -24, 7, -16);
-    const points = [[-26, -36], [-30, -66], [-13, -52], [0, -72], [13, -52], [30, -66], [26, -36]]
-      .map(([px, py]) => new Phaser.Math.Vector2(px, py));
-    g.fillStyle(0xffd43b, 1).fillPoints(points, true);
-    g.lineStyle(3, shade(0xffd43b, -0.35), 1).strokePoints(points, true);
-    this.boss.add(g);
-    const label = this.add.graphics();
-    label.fillStyle(Palette.shadow, 0.55).fillRoundedRect(x - 90, 320, 180, 52, 26);
-    addText(this, x, 346, String(this.level.boss), 36);
+  protected getResultText(): string {
+    return `撐到第 ${this.wave} 波｜最高 第 ${bestWave} 波`;
   }
 
-  private createGates(): void {
-    const pitch = (ROWS_BOTTOM - ROWS_TOP) / this.level.rows.length;
-    // 列數多時縮小閘門高度，讓所有列同時顯示
-    const h = Math.min(GATE_MAX_H, Math.floor(pitch) - 8);
-    this.gates = this.level.rows.map((row, r) => {
-      const y = ROWS_BOTTOM - pitch * (r + 0.5);
-      const w = (ROW_WIDTH - GATE_GAP * (row.length - 1)) / row.length;
-      const left = (GAME_WIDTH - ROW_WIDTH) / 2;
-      return row.map((gate, i) => this.createGate(gate, r, left + w / 2 + i * (w + GATE_GAP), y, w, h));
+  protected buildLevel(): void {
+    ensureCrowdTextures(this);
+    this.wave = 1;
+    this.count = START_COUNT;
+    this.rng = makeRng(Date.now());
+    this.rows = [];
+    this.targetX = GAME_WIDTH / 2;
+    this.fighting = false;
+    this.dead = false;
+    this.createBackground();
+    this.crowd = new Squad(this, 'hero_blue', 50, this.count);
+    this.crowd.root.setPosition(this.targetX, CROWD_Y).setDepth(100);
+    this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
+      this.targetX = Phaser.Math.Clamp(p.x, MIN_X, MAX_X);
+    });
+    this.refreshHud();
+    this.spawnBlock();
+    if (import.meta.env.DEV) this.selfCheck();
+  }
+
+  update(_time: number, delta: number): void {
+    const dt = Math.min(delta, 100) / 1000;
+    for (const cloud of this.clouds) {
+      cloud.x += cloud.scale * 14 * dt;
+      if (cloud.x > GAME_WIDTH + 100) cloud.x = -100;
+    }
+    if (this.dead) return;
+    const crowd = this.crowd.root;
+    crowd.x += (this.targetX - crowd.x) * (1 - Math.exp(-FOLLOW_RATE * dt));
+    if (!this.fighting) this.scroll(this.speed() * dt);
+    this.refreshRows();
+  }
+
+  private speed(): number {
+    return BASE_SPEED * Math.min(1 + 0.03 * (this.wave - 1), 1.5) * (this.isCasual() ? 0.6 : 1);
+  }
+
+  private scroll(dy: number): void {
+    for (const tile of this.scrollers) tile.tilePositionY -= dy / tile.tileScaleY;
+    // 判定途中可能產生新區塊，因此走訪副本
+    for (const row of [...this.rows]) {
+      row.view.y += dy;
+      if (!row.judged && row.view.y >= CROWD_Y) {
+        row.judged = true;
+        if (row.boss) {
+          row.view.y = CROWD_Y;
+          this.fightBoss(row);
+          break;
+        }
+        this.resolve(row);
+        if (this.dead) break;
+      }
+    }
+    this.rows = this.rows.filter((row) => {
+      if (row.view.y <= DESPAWN_Y) return true;
+      destroyRow(this, row);
+      return false;
     });
   }
 
-  private createGate(gate: Gate, row: number, x: number, y: number, w: number, h: number) {
-    const color = OP_COLOR[gate.op];
-    const radius = Math.min(24, h / 3);
-    const g = this.add.graphics();
-    g.fillStyle(Palette.shadow, 0.35).fillRoundedRect(-w / 2, -h / 2 + 7, w, h, radius);
-    fillRoundedGradient(g, -w / 2, -h / 2, w, h, radius, shade(color, 0.25), shade(color, -0.1));
-    g.lineStyle(4, Palette.white, 0.7).strokeRoundedRect(-w / 2 + 3, -h / 2 + 3, w - 6, h - 6, radius - 3);
-    const text = addText(this, 0, 0, OP_LABEL[gate.op] + gate.v, Math.round(Math.min(52, h * 0.55)));
-    text.setShadow(0, 3, 'rgba(0,0,0,0.35)', 2);
-    const container = this.add.container(x, y, [g, text]);
-    container.setSize(w, h).setInteractive({ useHandCursor: true });
-    container.on('pointerup', (p: Phaser.Input.Pointer) => {
-      if (p.getDistance() <= TAP_SLOP) this.choose(row, gate, container);
-    });
-    return container;
+  /** 遠方淡入，並加亮人群目前對準的選項 */
+  private refreshRows(): void {
+    const next = this.rows.find((r) => !r.judged);
+    for (const row of this.rows) {
+      row.view.alpha = row.fade.a * Phaser.Math.Clamp((row.view.y - 150) / 150, 0, 1);
+      if (row.judged) continue;
+      const aimed = row === next ? this.aimedIndex(row) : -1;
+      row.options.forEach((o, i) => {
+        o.glow.setVisible(i === aimed);
+        o.box.setScale(i === aimed ? 1.05 : 1);
+      });
+    }
   }
 
-  private createCrowd(): void {
-    // 葵花排列成圓形團簇，依 y 排序讓前排蓋住後排
-    const spots = Array.from({ length: MAX_BLOBS }, (_, index) => {
-      const r = 9 * Math.sqrt(index);
-      const a = index * 2.39996;
-      return { index, x: Math.cos(a) * r, y: Math.sin(a) * r * 0.65 };
-    }).sort((a, b) => a.y - b.y);
-    this.blobs = spots.map((s) => ({
-      index: s.index,
-      hero: drawBlobHero(this, s.x, s.y, s.index % 3 === 0 ? 0x74c0fc : Palette.primary, 0.3),
-    }));
-    this.crowd = this.add.container(START.x, START.y, this.blobs.map((b) => b.hero)).setDepth(100);
-    this.bubbleBg = this.add.graphics();
-    this.bubbleText = addText(this, 0, 0, '', 32, Palette.ink);
-    this.bubble = this.add.container(START.x, START.bubbleY, [this.bubbleBg, this.bubbleText]).setDepth(101);
-    this.updateCrowd();
+  private aimedIndex(row: Row): number {
+    const n = row.options.length;
+    return Phaser.Math.Clamp(Math.floor((this.crowd.root.x / GAME_WIDTH) * n), 0, n - 1);
   }
 
-  private updateCrowd(): void {
-    this.blobs.forEach((b) => b.hero.setVisible(b.index < this.count));
-    this.bubbleText.setText(String(this.count));
-    const w = Math.max(90, this.bubbleText.width + 36);
-    this.bubbleBg.clear();
-    this.bubbleBg.fillStyle(Palette.shadow, 0.3).fillRoundedRect(-w / 2, -19, w, 48, 24);
-    this.bubbleBg.fillStyle(Palette.panel, 1).fillRoundedRect(-w / 2, -24, w, 48, 24);
+  private spawnBlock(): void {
+    const block = generateBlock(this.wave, this.count, this.rng);
+    const rows = block.segs.map((seg, i) => createOptionRow(this, seg, FIRST_ROW_Y - ROW_SPACING * i));
+    const lastY = FIRST_ROW_Y - ROW_SPACING * (block.segs.length - 1);
+    rows.push(createBossRow(this, block.boss, lastY - BOSS_SPACING));
+    for (const row of rows) {
+      row.fade.a = 0;
+      this.tweens.add({ targets: row.fade, a: 1, duration: 300 });
+    }
+    this.rows.push(...rows);
+    this.refreshRows();
   }
 
-  private highlightRows(): void {
-    this.gates.forEach((row, r) => {
-      if (r < this.step) return;
-      row.forEach((g) => g.setAlpha(r === this.step ? 1 : DIM_ALPHA).setScale(1));
-    });
-  }
-
-  private choose(row: number, gate: Gate, target: Phaser.GameObjects.Container): void {
-    if (this.busy || row !== this.step) return;
-    this.busy = true;
-    this.history.push({ count: this.count, spot: this.spot });
-    this.refreshUndoButton();
-    this.tweens.add({ targets: this.gates[row].filter((g) => g !== target), alpha: 0, scale: 0.8, duration: 250 });
-    const spot: Spot = {
-      x: target.x,
-      y: target.y + target.height * 0.22,
-      bubbleY: target.y - target.height * 0.22,
-      scale: 0.55,
-      bubbleScale: 0.8,
-    };
-    this.moveCrowd(spot, 350, () => this.resolve(gate));
-  }
-
-  private moveCrowd(spot: Spot, duration: number, onComplete: () => void): void {
-    this.spot = spot;
-    this.tweens.add({ targets: this.bubble, x: spot.x, y: spot.bubbleY, scale: spot.bubbleScale, duration,
-      ease: 'Cubic.easeInOut' });
-    this.tweens.add({ targets: this.crowd, x: spot.x, y: spot.y, scale: spot.scale, duration,
-      ease: 'Cubic.easeInOut', onComplete });
-  }
-
-  private resolve(gate: Gate): void {
+  private resolve(row: Row): void {
+    const index = this.aimedIndex(row);
+    const option = row.options[index];
     const before = this.count;
-    this.count = applyGate(before, gate);
-    this.step++;
-    this.updateCrowd();
-    this.popDelta(this.count - before);
-    if (this.count <= 0) {
-      this.lose();
-      return;
-    }
-    if (this.step >= this.level.rows.length) {
-      this.charge();
-      return;
-    }
-    this.busy = false;
-    this.highlightRows();
-    this.refreshUndoButton();
+    this.count = Math.max(0, applyOpt(before, option.opt));
+    row.options.forEach((o, i) => {
+      o.glow.setVisible(false);
+      o.box.setScale(1);
+      if (i !== index) this.tweens.add({ targets: o.box, alpha: 0.35, duration: 200 });
+    });
+    if (option.opt.type === 'gate') this.passGate(option, option.opt, before);
+    else this.fightEnemy(row, option);
+    this.crowd.setCount(this.count);
+    if (this.count <= 0) this.die();
   }
 
-  private popDelta(delta: number): void {
-    const text = addText(this, this.spot.x + 80, this.spot.bubbleY, delta < 0 ? `−${-delta}` : `+${delta}`, 40,
-      delta < 0 ? Palette.danger : Palette.success).setDepth(200);
-    text.setStroke('#ffffff', 8);
-    this.tweens.add({ targets: text, y: text.y - 70, alpha: 0, duration: 700, ease: 'Cubic.easeIn',
+  private passGate(option: OptionView, gate: Extract<OptionView['opt'], { type: 'gate' }>, before: number): void {
+    const color = GATE_COLOR[gate.op];
+    this.particles(this.crowd.root.x, CROWD_Y - 40, 'spark', 12, [color, mixColor(color, Palette.white, 0.5)], 420);
+    this.floatText(gateLabel(gate), this.count >= before ? color : Palette.danger);
+    this.tweens.add({ targets: option.box, alpha: 0, scale: 1.25, duration: 180 });
+  }
+
+  private fightEnemy(row: Row, option: OptionView): void {
+    const squad = option.squad;
+    if (!squad || option.opt.type !== 'enemy') return;
+    const x = this.crowd.root.x;
+    const dx = (x - option.box.x) * 0.7;
+    this.floatText(`−${formatCount(option.opt.n)}`, Palette.danger);
+    this.tweens.add({ targets: this.crowd.body, y: -35, duration: 125, yoyo: true });
+    this.tweens.add({
+      targets: squad.root,
+      x: dx,
+      y: CROWD_Y - row.view.y,
+      duration: 250,
+      ease: 'Quad.easeIn',
+      onComplete: () => {
+        this.particles(x, CROWD_Y - 30, 'spark', 14, [0xffffff, 0xced4da, 0xadb5bd], 240);
+        this.particles(x, CROWD_Y - 40, 'star', 6, [0xffffff], 380);
+        this.tweens.add({ targets: squad.root, scale: 0, alpha: 0, duration: 150 });
+      },
+    });
+  }
+
+  private fightBoss(row: Row): void {
+    const boss = row.boss;
+    if (!boss) return;
+    this.fighting = true;
+    this.tweens.add({ targets: this.crowd.body, y: -60, duration: 110, yoyo: true, repeat: 1 });
+    this.tweens.add({ targets: boss.image, angle: { from: -7, to: 7 }, duration: 80, yoyo: true, repeat: 2 });
+    for (const delay of [60, 220, 380]) {
+      this.time.delayedCall(delay, () => {
+        const x = this.crowd.root.x + Phaser.Math.Between(-70, 70);
+        this.particles(x, CROWD_Y - 60, 'spark', 10, [0xffffff, 0xced4da, 0xadb5bd], 260);
+        this.particles(x, CROWD_Y - 70, 'star', 4, [0xffffff], 420);
+      });
+    }
+    this.time.delayedCall(BOSS_FIGHT_MS, () => {
+      this.count = Math.max(0, this.count - boss.value);
+      this.floatText(`−${formatCount(boss.value)}`, Palette.danger);
+      this.crowd.setCount(this.count);
+      if (this.count <= 0) {
+        this.die();
+        return;
+      }
+      boss.bubble.root.setVisible(false);
+      this.tweens.killTweensOf(boss.image);
+      this.tweens.add({ targets: boss.image, scale: 0, angle: 180, duration: 220 });
+      this.nextWave();
+    });
+  }
+
+  private nextWave(): void {
+    this.wave++;
+    this.fighting = false;
+    this.refreshHud();
+    this.particles(GAME_WIDTH / 2, 700, 'confetti', 70,
+      [Palette.primary, Palette.secondary, Palette.accent, Palette.success, Palette.white], 750);
+    this.cameras.main.flash(150, 255, 255, 255);
+    this.cameras.main.shake(200, 0.01);
+    this.showBanner();
+    this.spawnBlock();
+  }
+
+  private showBanner(): void {
+    const text = addText(this, GAME_WIDTH / 2, -80, `第 ${this.wave} 波`, 100, 0xffe066)
+      .setStroke('#263056', 16)
+      .setDepth(300);
+    this.tweens.chain({
+      targets: text,
+      tweens: [
+        { y: 560, duration: 300, ease: 'Back.easeOut' },
+        { alpha: 0, scale: 1.2, delay: 400, duration: 250 },
+      ],
+      onComplete: () => text.destroy(),
+    });
+  }
+
+  private die(): void {
+    this.dead = true;
+    bestWave = Math.max(bestWave, this.wave);
+    this.crowd.scatter();
+    this.time.delayedCall(500, () => this.lose());
+  }
+
+  private floatText(label: string, color: number): void {
+    const x = Phaser.Math.Clamp(this.crowd.root.x, 130, GAME_WIDTH - 130);
+    const text = addText(this, x, CROWD_Y - 190, label, 56, color).setStroke('#ffffff', 12).setDepth(210);
+    this.tweens.add({ targets: text, y: text.y - 110, alpha: 0, duration: 800, ease: 'Cubic.easeIn',
       onComplete: () => text.destroy() });
   }
 
-  private charge(): void {
-    const spot: Spot = { x: GAME_WIDTH / 2, y: 460, bubbleY: 405, scale: 0.9, bubbleScale: 1 };
-    this.moveCrowd(spot, 600, () => {
-      const won = this.count > this.level.boss;
-      const loser = won ? this.boss : this.crowd;
-      this.tweens.add({ targets: loser, scale: 0, angle: 180, duration: 200 });
-      if (won) this.win();
-      else this.lose();
+  private particles(x: number, y: number, key: string, amount: number, tint: number[], speed: number): void {
+    const emitter = this.add.particles(x, y, key, {
+      speed: { min: speed * 0.35, max: speed },
+      angle: { min: 0, max: 360 },
+      rotate: { min: 0, max: 360 },
+      scale: { start: 1.2, end: 0.2 },
+      alpha: { start: 1, end: 0 },
+      lifespan: { min: 350, max: 700 },
+      gravityY: 500,
+      tint,
+      emitting: false,
     });
+    emitter.setDepth(200);
+    emitter.explode(amount);
+    this.time.delayedCall(750, () => emitter.destroy());
+  }
+
+  private createBackground(): void {
+    const g = this.add.graphics().setDepth(-90);
+    const bands = (top: number, bottom: number, from: number, to: number) => {
+      for (let y = top; y < bottom; y += 6) {
+        g.fillStyle(mixColor(from, to, (y - top) / (bottom - top)), 1).fillRect(0, y, GAME_WIDTH, 6);
+      }
+    };
+    bands(0, HORIZON, 0x6ec6ff, 0xe3f6ff);
+    bands(HORIZON, GAME_HEIGHT, 0x7d8aa8, 0x434d6b);
+    g.fillStyle(Palette.white, 0.7).fillRect(0, HORIZON, GAME_WIDTH, 5);
+
+    this.clouds = [[120, 150, 0.9], [420, 215, 0.6], [630, 130, 0.75]].map(([x, y, s]) =>
+      this.add.image(x, y, 'cloud').setScale(s).setDepth(-80));
+
+    const h = GAME_HEIGHT - HORIZON;
+    const tile = (x: number, w: number, key: string) =>
+      this.add.tileSprite(x, HORIZON + h / 2, w, h, key).setDepth(-70);
+    const rightEdge = tile(GAME_WIDTH - 16, 32, 'grass_edge').setFlipX(true);
+    rightEdge.tilePositionY = 128;
+    this.scrollers = [tile(240, 16, 'road_dash'), tile(480, 16, 'road_dash'), tile(16, 32, 'grass_edge'), rightEdge];
+
+    // 讓頂部列的白字在天空上仍清楚
+    this.add.graphics().setDepth(499)
+      .fillStyle(Palette.shadow, 0.45)
+      .fillRoundedRect(GAME_WIDTH / 2 - 105, TOP_BAR_HEIGHT / 2 - 32, 210, 64, 32);
+  }
+
+  /** DEV：每波都走最佳路徑模擬 30 波，確認產生器不會出無解區塊 */
+  private selfCheck(): void {
+    const rng = makeRng(Date.now() + 1);
+    let count = START_COUNT;
+    for (let wave = 1; wave <= 30; wave++) {
+      const block = generateBlock(wave, count, rng);
+      const best = bestFinal(count, block.segs);
+      if (best <= block.boss) {
+        console.warn(`crowd-gates：第 ${wave} 波無解（起始 ${count}，最佳 ${best}，BOSS ${block.boss}）`);
+        return;
+      }
+      count = best - block.boss;
+    }
   }
 }
