@@ -1,0 +1,25 @@
+export interface GameDef {
+  id: string;
+  title: string;
+  subtitle: string;
+  color: number; // 卡片主色
+  sceneKey: string;
+  status: 'ready' | 'coming';
+  kind: 'generated' | 'handmade';
+}
+
+function def(id: string, title: string, subtitle: string, color: number, kind: GameDef['kind']): GameDef {
+  return { id, title, subtitle, color, sceneKey: id, status: 'coming', kind };
+}
+
+export const GAMES: GameDef[] = [
+  def('crowd-gates', '數字閘門跑酷', '選對閘門，壯大隊伍', 0x4f8cff, 'generated'),
+  def('water-sort', '水排序', '把顏色倒回同一管', 0x22b8cf, 'generated'),
+  def('parking-jam', '停車場疏通', '依序讓車子開出去', 0xf59f00, 'generated'),
+  def('pipe-connect', '接水管', '轉動水管接通水源', 0x2fb380, 'generated'),
+  def('number-tower', '數字攻塔', '挑對順序越打越強', 0x845ef7, 'generated'),
+  def('blackhole', '黑洞吞噬', '由小到大吞下一切', 0x5c5fc9, 'handmade'),
+  def('pin-pull', '拔針救人', '拔對順序才能脫困', 0xf06595, 'handmade'),
+  def('screw-puzzle', '螺絲拆解', '拆螺絲讓木板落下', 0xc98a4b, 'handmade'),
+  def('draw-shield', '畫線保護', '一筆畫出你的防線', 0xf76757, 'handmade'),
+];
