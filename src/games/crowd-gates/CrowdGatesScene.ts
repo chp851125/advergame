@@ -12,7 +12,9 @@ import { ensureCrowdTextures } from './textures';
 const CROWD_Y = 1000;
 const MIN_X = 60;
 const MAX_X = 660;
-const BASE_SPEED = 230;
+/** 每波加速比例與上限倍率 */
+const WAVE_SPEEDUP = 0.02;
+const MAX_SPEEDUP = 1.3;
 const FOLLOW_RATE = 15; // 約 0.2 秒到位
 const START_COUNT = 10;
 const FIRST_ROW_Y = 420;
@@ -22,6 +24,7 @@ const ROW_SPACING = 430;
 const BOSS_SPACING = 520;
 const DESPAWN_Y = 1400;
 const HORIZON = 270;
+const CONTROLS_BOTTOM = TOP_BAR_HEIGHT + 90;
 const BOSS_FIGHT_MS = 500;
 
 /** 本次 session 各難度最高波數，只存在記憶體 */
@@ -53,6 +56,10 @@ export class CrowdGatesScene extends BaseGameScene {
     return false;
   }
 
+  protected supportsPause(): boolean {
+    return true;
+  }
+
   protected getTotalLevels(): number {
     return 0;
   }
@@ -80,6 +87,8 @@ export class CrowdGatesScene extends BaseGameScene {
     this.crowd = new Squad(this, 'hero_blue', 50, this.count);
     this.crowd.root.setPosition(this.targetX, CROWD_Y).setDepth(100);
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
+      // 滑鼠移向頂部按鈕時不帶動人群
+      if (p.y < CONTROLS_BOTTOM) return;
       this.targetX = Phaser.Math.Clamp(p.x, MIN_X, MAX_X);
     });
     this.refreshHud();
@@ -101,7 +110,8 @@ export class CrowdGatesScene extends BaseGameScene {
   }
 
   private speed(): number {
-    return BASE_SPEED * Math.min(1 + 0.03 * (this.wave - 1), 1.5) * this.rules.speed;
+    const speedup = Math.min(1 + WAVE_SPEEDUP * (this.wave - 1), MAX_SPEEDUP);
+    return (ROW_SPACING / this.rules.rowSeconds) * speedup;
   }
 
   private scroll(dy: number): void {

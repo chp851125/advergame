@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { GAMES, type GameDef } from './GameRegistry';
 import { GAME_WIDTH, Palette, shade } from './Palette';
+import { openDialog } from './dialog';
 import { getDifficulty } from './mode';
 import { addText, createButton, drawGradientBg, showResultPanel } from './ui';
 
@@ -49,6 +50,21 @@ export abstract class BaseGameScene extends Phaser.Scene {
     createButton(this, GAME_WIDTH - 110, y, 180, 68, '重新開始', () => this.restartLevel(), Palette.secondary)
       .setDepth(500);
     if (this.supportsUndo()) this.createUndoButton();
+    if (this.supportsPause()) {
+      createButton(this, GAME_WIDTH - 110, TOP_BAR_HEIGHT + 48, 180, 64, '暫停', () => this.pauseGame(), Palette.accent)
+        .setDepth(500);
+    }
+  }
+
+  private pauseGame(): void {
+    if (this.finished) return;
+    openDialog(this, { title: '已暫停', detail: '回大廳會結束這一局', cancelLabel: '繼續玩', confirmLabel: '回大廳' },
+      () => this.goLobby());
+  }
+
+  /** 即時進行的遊戲提供暫停鈕 */
+  protected supportsPause(): boolean {
+    return false;
   }
 
   /** 可用與灰色停用兩顆按鈕疊放，依狀態切換顯示 */
