@@ -10,7 +10,8 @@ type Gate = Extract<Opt, { type: 'gate' }>;
 type Op = Gate['op'];
 
 export interface Rules {
-  speed: number;
+  /** 第 1 波每列到達人群的間隔秒數 */
+  rowSeconds: number;
   /** BOSS 人數佔最佳路徑的比例：起始值、每波增加、上限 */
   boss: [number, number, number];
   /** 每個閘門列出現 ×0 的機率 */
@@ -23,9 +24,9 @@ export interface Rules {
 }
 
 export const RULES: Record<string, Rules> = {
-  easy: { speed: 0.65, boss: [0.3, 0.02, 0.6], zeroChance: 0, wideFrom: 6, enemyFrom: 4, strictFrom: Infinity },
-  normal: { speed: 1.25, boss: [0.45, 0.03, 0.82], zeroChance: 0.15, wideFrom: 3, enemyFrom: 2, strictFrom: 2 },
-  hard: { speed: 1.8, boss: [0.6, 0.04, 0.93], zeroChance: 0.3, wideFrom: 2, enemyFrom: 1, strictFrom: 1 },
+  easy: { rowSeconds: 3, boss: [0.3, 0.02, 0.6], zeroChance: 0, wideFrom: 6, enemyFrom: 4, strictFrom: Infinity },
+  normal: { rowSeconds: 2, boss: [0.45, 0.03, 0.82], zeroChance: 0.15, wideFrom: 3, enemyFrom: 2, strictFrom: 2 },
+  hard: { rowSeconds: 1, boss: [0.6, 0.04, 0.93], zeroChance: 0.3, wideFrom: 2, enemyFrom: 1, strictFrom: 1 },
 };
 
 export const ROWS_PER_WAVE = 10;
