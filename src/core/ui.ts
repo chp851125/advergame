@@ -1,7 +1,6 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH, Palette, mixColor, shade, toCss } from './Palette';
 import { burst, fillRoundedGradient } from './art';
-import { type GameMode, getMode, setMode } from './mode';
 
 export const FONT = '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
 
@@ -82,47 +81,6 @@ export function createButton(
     onClick();
   });
   return button;
-}
-
-export function createModeToggle(
-  scene: Phaser.Scene,
-  x: number,
-  y: number,
-  onChange: (mode: GameMode) => void,
-): Phaser.GameObjects.Container {
-  const w = 380;
-  const h = 76;
-  const half = w / 2;
-  const options: { mode: GameMode; label: string; color: number }[] = [
-    { mode: 'casual', label: '休閒', color: Palette.success },
-    { mode: 'normal', label: '一般', color: Palette.secondary },
-  ];
-  const g = scene.add.graphics();
-  const labels = options.map((o, i) => addText(scene, -half / 2 + i * half, 0, o.label, 32));
-  const render = () => {
-    g.clear();
-    g.fillStyle(Palette.shadow, 0.45).fillRoundedRect(-half, -h / 2, w, h, h / 2);
-    options.forEach((o, i) => {
-      const selected = getMode() === o.mode;
-      if (selected) {
-        fillRoundedGradient(g, -half + i * half + 6, -h / 2 + 6, half - 12, h - 12, (h - 12) / 2,
-          shade(o.color, 0.25), o.color);
-      }
-      labels[i].setAlpha(selected ? 1 : 0.55);
-    });
-  };
-  const zones = options.map((o, i) => {
-    const zone = scene.add.zone(-half / 2 + i * half, 0, half, h).setInteractive({ useHandCursor: true });
-    zone.on('pointerup', (pointer: Phaser.Input.Pointer) => {
-      if (pointer.getDistance() > TAP_SLOP) return;
-      setMode(o.mode);
-      render();
-      onChange(o.mode);
-    });
-    return zone;
-  });
-  render();
-  return scene.add.container(x, y, [g, ...labels, ...zones]);
 }
 
 export interface ResultHandlers {

@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { GAMES, type GameDef } from './GameRegistry';
 import { GAME_WIDTH, Palette, shade } from './Palette';
-import { getMode } from './mode';
+import { getDifficulty } from './mode';
 import { addText, createButton, drawGradientBg, showResultPanel } from './ui';
 
 export const TOP_BAR_HEIGHT = 120;
@@ -117,7 +117,7 @@ export abstract class BaseGameScene extends Phaser.Scene {
   }
 
   protected isCasual(): boolean {
-    return getMode() === 'casual';
+    return getDifficulty() === 'casual';
   }
 
   /** 無盡模式：沒有關卡與過關 */
@@ -150,7 +150,7 @@ export abstract class BaseGameScene extends Phaser.Scene {
 
   protected undo(): void {}
 
-  private goLobby(): void {
+  goLobby(): void {
     // 全破後再進入時從第 1 關開始
     if (!this.isEndless() && this.finished && this.levelIndex >= this.getTotalLevels() - 1) {
       progress.delete(this.gameDef.id);
