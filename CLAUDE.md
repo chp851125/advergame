@@ -34,12 +34,14 @@
 - 新遊戲要在 `src/core/GameRegistry.ts` 登錄並把 status 改為 `ready`
 - 共用繪圖與 UI 放 `src/core/`，不要在各遊戲重複實作
 - 純靜態，不得有任何伺服器端程式
-- crowd-gates 為無盡模式：無關卡、無過關，玩到死為止，成績為波數
+- crowd-gates 為無盡模式：無關卡、無過關，玩到死為止，成績為波數；每波 10 列加 1 個 BOSS，打倒後走一小段空路接下一波
+- 上一頁防呆（`src/core/backGuard.ts`）：遊戲中按上一頁先詢問是否回大廳，大廳按上一頁先詢問是否離開
+- 大數字用中文單位（萬、億、兆…）顯示
 
 ## 模式
-- 全域模式 `GameMode = 'casual' | 'normal'`，定義於 `src/core/mode.ts`，預設 `casual`，大廳頂部有切換鈕
-- casual（休閒）：完全無限制，無限時、無限步數、無墨水量限制
-- normal（一般）：套用關卡資料中的 `limits`（例如步數上限、墨水量），上限要寬鬆（最佳解的 1.5 倍以上）
+- 難度在進入遊戲後選擇（`DifficultyScene`），大廳不放模式切換；各遊戲的難度選項定義於 `GameRegistry` 的 `difficulties`（型別在 `src/core/mode.ts`），不適合分難度的遊戲給空陣列
+- 預設兩檔：casual（休閒）完全無限制，無限時、無限步數、無墨水量限制；normal（一般）套用關卡資料中的 `limits`（例如步數上限、墨水量），上限要寬鬆（最佳解的 1.5 倍以上）
+- crowd-gates 用三檔：簡單 / 普通 / 困難
 - 只有玩法本質需要時才有時間限制（例如畫線保護的「撐過 N 秒」），其餘不得加入限時
 - 不提供快轉鈕
 
@@ -60,6 +62,7 @@
 ## 進度清單
 - [x] 步驟 1：專案框架 + 大廳 + 模式切換 + 共用元件 + 部署檔（分支 feat/lobby-framework）
 - [x] 步驟 2a：crowd-gates（無盡跑酷版）
+- [x] 試玩修正：難度改為進遊戲選、10 列一波、×0 陷阱、數字單位、上一頁防呆
 - [ ] 步驟 2b：number-tower
 - [ ] 步驟 3：water-sort、pipe-connect
 - [ ] 步驟 4：parking-jam、blackhole

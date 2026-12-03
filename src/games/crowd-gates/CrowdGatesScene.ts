@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
 import { BaseGameScene, TOP_BAR_HEIGHT } from '../../core/BaseGameScene';
 import { GAME_HEIGHT, GAME_WIDTH, Palette, mixColor } from '../../core/Palette';
+import { getDifficulty } from '../../core/mode';
 import { makeRng } from '../../core/rng';
 import { addText } from '../../core/ui';
-import { applyOpt, bestFinal, generateBlock } from './generator';
+import { ROWS_PER_WAVE, RULES, type Rules, applyOpt, bestFinal, generateBlock } from './generator';
 import { GATE_COLOR, type OptionView, type Row, createBossRow, createOptionRow, destroyRow, gateLabel } from './rows';
 import { Squad, formatCount } from './Squad';
 import { ensureCrowdTextures } from './textures';
@@ -15,17 +16,21 @@ const BASE_SPEED = 230;
 const FOLLOW_RATE = 15; // 約 0.2 秒到位
 const START_COUNT = 10;
 const FIRST_ROW_Y = 420;
+/** 打倒 BOSS 後下一波的起點，比開場遠，中間是一小段空路 */
+const NEXT_WAVE_Y = 100;
 const ROW_SPACING = 430;
 const BOSS_SPACING = 520;
 const DESPAWN_Y = 1400;
 const HORIZON = 270;
 const BOSS_FIGHT_MS = 500;
 
-/** 本次 session 最高波數，只存在記憶體 */
-let bestWave = 1;
+/** 本次 session 各難度最高波數，只存在記憶體 */
+const bestWaves = new Map<string, number>();
 
 export class CrowdGatesScene extends BaseGameScene {
   private wave = 1;
+  private passed = 0;
+  private rules: Rules = RULES.normal;
   private count = START_COUNT;
   private rng: () => number = Math.random;
   private rows: Row[] = [];
@@ -53,16 +58,18 @@ export class CrowdGatesScene extends BaseGameScene {
   }
 
   protected getHudText(): string {
-    return `第 ${this.wave} 波`;
+    return `第 ${this.wave} 波　${this.passed}/${ROWS_PER_WAVE}`;
   }
 
   protected getResultText(): string {
-    return `撐到第 ${this.wave} 波｜最高 第 ${bestWave} 波`;
+    return `撐到第 ${this.wave} 波｜最高 第 ${bestWaves.get(getDifficulty()) ?? this.wave} 波`;
   }
 
   protected buildLevel(): void {
     ensureCrowdTextures(this);
     this.wave = 1;
+    this.passed = 0;
+    this.rules = RULES[getDifficulty()] ?? RULES.normal;
     this.count = START_COUNT;
     this.rng = makeRng(Date.now());
     this.rows = [];
@@ -76,7 +83,7 @@ export class CrowdGatesScene extends BaseGameScene {
       this.targetX = Phaser.Math.Clamp(p.x, MIN_X, MAX_X);
     });
     this.refreshHud();
-    this.spawnBlock();
+    this.spawnBlock(FIRST_ROW_Y);
     if (import.meta.env.DEV) this.selfCheck();
   }
 
@@ -94,7 +101,7 @@ export class CrowdGatesScene extends BaseGameScene {
   }
 
   private speed(): number {
-    return BASE_SPEED * Math.min(1 + 0.03 * (this.wave - 1), 1.5) * (this.isCasual() ? 0.6 : 1);
+    return BASE_SPEED * Math.min(1 + 0.03 * (this.wave - 1), 1.5) * this.rules.speed;
   }
 
   private scroll(dy: number): void {
@@ -139,10 +146,10 @@ export class CrowdGatesScene extends BaseGameScene {
     return Phaser.Math.Clamp(Math.floor((this.crowd.root.x / GAME_WIDTH) * n), 0, n - 1);
   }
 
-  private spawnBlock(): void {
-    const block = generateBlock(this.wave, this.count, this.rng);
-    const rows = block.segs.map((seg, i) => createOptionRow(this, seg, FIRST_ROW_Y - ROW_SPACING * i));
-    const lastY = FIRST_ROW_Y - ROW_SPACING * (block.segs.length - 1);
+  private spawnBlock(firstY: number): void {
+    const block = generateBlock(this.wave, this.count, this.rng, this.rules);
+    const rows = block.segs.map((seg, i) => createOptionRow(this, seg, firstY - ROW_SPACING * i));
+    const lastY = firstY - ROW_SPACING * (block.segs.length - 1);
     rows.push(createBossRow(this, block.boss, lastY - BOSS_SPACING));
     for (const row of rows) {
       row.fade.a = 0;
@@ -156,6 +163,8 @@ export class CrowdGatesScene extends BaseGameScene {
     const index = this.aimedIndex(row);
     const option = row.options[index];
     const before = this.count;
+    this.passed++;
+    this.refreshHud();
     this.count = Math.max(0, applyOpt(before, option.opt));
     row.options.forEach((o, i) => {
       o.glow.setVisible(false);
@@ -226,6 +235,7 @@ export class CrowdGatesScene extends BaseGameScene {
 
   private nextWave(): void {
     this.wave++;
+    this.passed = 0;
     this.fighting = false;
     this.refreshHud();
     this.particles(GAME_WIDTH / 2, 700, 'confetti', 70,
@@ -233,7 +243,7 @@ export class CrowdGatesScene extends BaseGameScene {
     this.cameras.main.flash(150, 255, 255, 255);
     this.cameras.main.shake(200, 0.01);
     this.showBanner();
-    this.spawnBlock();
+    this.spawnBlock(NEXT_WAVE_Y);
   }
 
   private showBanner(): void {
@@ -252,7 +262,7 @@ export class CrowdGatesScene extends BaseGameScene {
 
   private die(): void {
     this.dead = true;
-    bestWave = Math.max(bestWave, this.wave);
+    bestWaves.set(getDifficulty(), Math.max(bestWaves.get(getDifficulty()) ?? 1, this.wave));
     this.crowd.scatter();
     this.time.delayedCall(500, () => this.lose());
   }
@@ -305,7 +315,7 @@ export class CrowdGatesScene extends BaseGameScene {
     // 讓頂部列的白字在天空上仍清楚
     this.add.graphics().setDepth(499)
       .fillStyle(Palette.shadow, 0.45)
-      .fillRoundedRect(GAME_WIDTH / 2 - 105, TOP_BAR_HEIGHT / 2 - 32, 210, 64, 32);
+      .fillRoundedRect(GAME_WIDTH / 2 - 135, TOP_BAR_HEIGHT / 2 - 32, 270, 64, 32);
   }
 
   /** DEV：每波都走最佳路徑模擬 30 波，確認產生器不會出無解區塊 */
@@ -313,7 +323,7 @@ export class CrowdGatesScene extends BaseGameScene {
     const rng = makeRng(Date.now() + 1);
     let count = START_COUNT;
     for (let wave = 1; wave <= 30; wave++) {
-      const block = generateBlock(wave, count, rng);
+      const block = generateBlock(wave, count, rng, this.rules);
       const best = bestFinal(count, block.segs);
       if (best <= block.boss) {
         console.warn(`crowd-gates：第 ${wave} 波無解（起始 ${count}，最佳 ${best}，BOSS ${block.boss}）`);

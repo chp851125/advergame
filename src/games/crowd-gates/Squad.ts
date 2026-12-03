@@ -5,8 +5,18 @@ import { addText } from '../../core/ui';
 const SPRITE_SCALE = 0.5;
 const GOLDEN_ANGLE = 2.39996;
 
+const UNITS = ['', '萬', '億', '兆', '京', '垓', '秭', '穰'];
+
+/** 超過四位數改用中文單位，數字部分最多 4 位 */
 export function formatCount(n: number): string {
-  return n >= 10000 ? `${(Math.floor(n / 100) / 10).toFixed(1)}K` : String(n);
+  let value = n;
+  let unit = 0;
+  while (value >= 10000 && unit < UNITS.length - 1) {
+    value /= 10000;
+    unit++;
+  }
+  if (unit === 0) return String(value);
+  return `${value < 100 ? Math.floor(value * 10) / 10 : Math.floor(value)}${UNITS[unit]}`;
 }
 
 export class Bubble {
