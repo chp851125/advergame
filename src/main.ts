@@ -3,6 +3,7 @@ import { BootScene } from './scenes/BootScene';
 import { LobbyScene } from './scenes/LobbyScene';
 import { PlaceholderScene } from './scenes/PlaceholderScene';
 import { GAME_HEIGHT, GAME_WIDTH } from './core/Palette';
+import { CrowdGatesScene } from './games/crowd-gates/CrowdGatesScene';
 
 new Phaser.Game({
   type: Phaser.AUTO,
@@ -14,5 +15,5 @@ new Phaser.Game({
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
-  scene: [BootScene, LobbyScene, PlaceholderScene],
+  scene: [BootScene, LobbyScene, PlaceholderScene, CrowdGatesScene],
 });

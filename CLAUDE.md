@@ -11,8 +11,10 @@
 ## Git 流程（必須遵守）
 - main = 線上版本，禁止直接在 main 上修改或 commit
 - 每個任務開新分支：feat/xxx、fix/xxx、chore/xxx
-- 你只做：開分支、commit、push 該分支
-- 禁止：merge、開 PR、force push、改動其他分支
+- 任務完成後自動走完整個流程，不需使用者另外指示：commit → push 分支 → 開 PR（必須填 title 與 description）→ merge 到 main → 刪除該功能分支（遠端與本地）→ 切回 main 並 `git pull`
+- 最終狀態：專案只保留 main 分支
+- `npm run build` 未通過或 merge 有衝突時，不得 merge，先回報使用者
+- 禁止：force push、改動與本任務無關的分支
 - commit 訊息一行內，格式 `feat: 簡述`
 - 每步完成前，先更新本檔「進度清單」打勾，再 commit
 
@@ -56,7 +58,8 @@
 
 ## 進度清單
 - [x] 步驟 1：專案框架 + 大廳 + 模式切換 + 共用元件 + 部署檔（分支 feat/lobby-framework）
-- [ ] 步驟 2：crowd-gates、number-tower
+- [x] 步驟 2a：crowd-gates（含 rng、復原機制）
+- [ ] 步驟 2b：number-tower
 - [ ] 步驟 3：water-sort、pipe-connect
 - [ ] 步驟 4：parking-jam、blackhole
 - [ ] 步驟 5：pin-pull、screw-puzzle
