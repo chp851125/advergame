@@ -1,4 +1,5 @@
 import { MODES as PARKING_MODES, TIERS as PARKING_TIERS } from '../games/parking-jam/levels';
+import { TIERS as PIPE_TIERS } from '../games/pipe-connect/levels';
 import { TIERS } from '../games/water-sort/levels';
 import { type Difficulty, THREE_LEVELS } from './mode';
 
@@ -37,7 +38,11 @@ export const GAMES: GameDef[] = [
     status: 'ready',
     levelSelect: { playKey: 'parking-jam-play', groups: PARKING_TIERS, variants: PARKING_MODES },
   },
-  def('pipe-connect', '接水管', '轉動水管接通水源', 0x2fb380, 'generated'),
+  {
+    ...def('pipe-connect', '接水管', '轉動水管接通水源', 0x2fb380, 'generated'),
+    status: 'ready',
+    levelSelect: { playKey: 'pipe-connect-play', groups: PIPE_TIERS },
+  },
   def('number-tower', '數字攻塔', '挑對順序越打越強', 0x845ef7, 'generated'),
   def('blackhole', '黑洞吞噬', '由小到大吞下一切', 0x5c5fc9, 'handmade'),
   def('pin-pull', '拔針救人', '拔對順序才能脫困', 0xf06595, 'handmade'),
