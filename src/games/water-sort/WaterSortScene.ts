@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { BaseGameScene } from '../../core/BaseGameScene';
 import { burst, fillRoundedGradient } from '../../core/art';
 import { GAME_HEIGHT, GAME_WIDTH, Palette, mixColor, shade } from '../../core/Palette';
-import { addText } from '../../core/ui';
+import { TAP_SLOP, addText } from '../../core/ui';
 import { TIERS, generateLevel, isComplete, isSolved, pourAmount } from './levels';
 import { type TubeView, TUBE_H, TUBE_W, createTube, drawLiquid, liquidTop } from './tube';
 
@@ -28,12 +28,22 @@ interface State {
 
 const cloneState = (s: State): State => ({ tubes: s.tubes.map((t) => [...t]), revealed: [...s.revealed] });
 
+/** 手指按住某支試管的狀態；移動超過 TAP_SLOP 才算拖曳 */
+interface Press {
+  index: number;
+  x: number;
+  y: number;
+  dragging: boolean;
+}
+
 export class WaterSortScene extends BaseGameScene {
   private state: State = { tubes: [], revealed: [] };
   private history: State[] = [];
   private views: TubeView[] = [];
   private selected = -1;
   private busy = false;
+  private press?: Press;
+  private hitAreas: Phaser.Geom.Rectangle[] = [];
   private stream!: Phaser.GameObjects.Graphics;
   private banner!: Phaser.GameObjects.Container;
   private bubbles: { shape: Phaser.GameObjects.Arc; speed: number }[] = [];
@@ -79,8 +89,10 @@ export class WaterSortScene extends BaseGameScene {
     this.history = [];
     this.selected = -1;
     this.busy = false;
+    this.press = undefined;
     this.createBubbles();
     this.createTubes();
+    this.setupDrag();
     this.stream = this.add.graphics().setDepth(90);
     this.createBanner();
     this.checkStuck();
@@ -111,6 +123,7 @@ export class WaterSortScene extends BaseGameScene {
     const rows = n <= PER_ROW ? [n] : [Math.ceil(n / 2), Math.floor(n / 2)];
     const totalH = rows.length * TUBE_H + (rows.length - 1) * ROW_GAP;
     this.views = [];
+    this.hitAreas = [];
     rows.forEach((count, r) => {
       const gap = count > 1 ? Math.min(48, (GAME_WIDTH - 40 - count * TUBE_W) / (count - 1)) : 0;
       const left = (GAME_WIDTH - count * TUBE_W - (count - 1) * gap) / 2 + TUBE_W / 2;
@@ -119,10 +132,12 @@ export class WaterSortScene extends BaseGameScene {
         const i = this.views.length;
         const x = left + c * (TUBE_W + gap);
         this.views.push(createTube(this, x, y));
+        const area = new Phaser.Geom.Rectangle(x - (TUBE_W + gap) / 2, y - 35, TUBE_W + gap, TUBE_H + 50);
+        this.hitAreas.push(area);
         this.add
-          .zone(x, y + TUBE_H / 2 - 10, TUBE_W + gap, TUBE_H + 50)
+          .zone(area.centerX, area.centerY, area.width, area.height)
           .setInteractive({ useHandCursor: true })
-          .on('pointerdown', () => this.tapTube(i));
+          .on('pointerdown', (pointer: Phaser.Input.Pointer) => this.startPress(i, pointer));
       }
     });
     this.views.forEach((_, i) => this.redraw(i));
@@ -143,6 +158,69 @@ export class WaterSortScene extends BaseGameScene {
     this.views[i].cap.setVisible(isComplete(tube));
   }
 
+  private setupDrag(): void {
+    this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.movePress(p));
+    this.input.on('pointerup', (p: Phaser.Input.Pointer) => this.endPress(p));
+    this.input.on('pointerupoutside', () => this.cancelPress());
+  }
+
+  private startPress(index: number, p: Phaser.Input.Pointer): void {
+    this.cancelPress();
+    if (!this.busy) this.press = { index, x: p.x, y: p.y, dragging: false };
+  }
+
+  private movePress(p: Phaser.Input.Pointer): void {
+    const press = this.press;
+    if (!press || !p.isDown || this.busy) return;
+    const dx = p.x - press.x;
+    const dy = p.y - press.y;
+    const view = this.views[press.index];
+    if (!press.dragging) {
+      if (Math.hypot(dx, dy) <= TAP_SLOP || this.state.tubes[press.index].length === 0) return;
+      press.dragging = true;
+      if (this.selected === press.index) this.selected = -1;
+      this.tweens.killTweensOf(view.root);
+      view.shadow.setVisible(false);
+      view.root.setScale(1).setDepth(100);
+    }
+    view.root.setPosition(view.homeX + dx, view.homeY + dy);
+  }
+
+  private endPress(p: Phaser.Input.Pointer): void {
+    const press = this.press;
+    if (!press) return;
+    if (!press.dragging) {
+      this.press = undefined;
+      if (this.hitAreas[press.index].contains(p.x, p.y)) this.tapTube(press.index);
+      return;
+    }
+    const from = press.index;
+    const to = this.hitAreas.findIndex((area, i) => i !== from && area.contains(p.x, p.y));
+    if (to >= 0 && pourAmount(this.state.tubes[from], this.state.tubes[to]) > 0) {
+      this.press = undefined;
+      this.select(-1);
+      this.pour(from, to);
+    } else {
+      this.cancelPress();
+    }
+  }
+
+  /** 放棄目前的按壓；拖到一半的試管滑回原位 */
+  private cancelPress(): void {
+    const press = this.press;
+    this.press = undefined;
+    if (!press?.dragging) return;
+    const view = this.views[press.index];
+    this.tweens.add({
+      targets: view.root,
+      x: view.homeX,
+      y: view.homeY,
+      duration: BACK_MS,
+      ease: 'Sine.easeOut',
+      onComplete: () => view.root.setDepth(10),
+    });
+  }
+
   private tapTube(i: number): void {
     if (this.busy) return;
     const { tubes } = this.state;
@@ -161,7 +239,8 @@ export class WaterSortScene extends BaseGameScene {
     const move = (index: number, lifted: boolean) => {
       const view = this.views[index];
       this.tweens.killTweensOf(view.root);
-      view.root.setScale(1);
+      // 可能正從拖曳位置滑回，需一併歸位
+      view.root.setScale(1).setX(view.homeX).setDepth(10);
       view.shadow.setVisible(lifted);
       this.tweens.add({ targets: view.root, y: view.homeY - (lifted ? SELECT_LIFT : 0), duration: 100 });
     };
@@ -187,7 +266,7 @@ export class WaterSortScene extends BaseGameScene {
     const b = this.views[to];
     this.tweens.killTweensOf(a.root);
     this.tweens.killTweensOf(b.root);
-    b.root.setScale(1).setY(b.homeY);
+    b.root.setScale(1).setPosition(b.homeX, b.homeY).setDepth(10);
     b.shadow.setVisible(false);
     a.root.setScale(1);
     a.shadow.setVisible(false);
