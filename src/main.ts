@@ -2,11 +2,14 @@ import Phaser from 'phaser';
 import { BootScene } from './scenes/BootScene';
 import { ConfirmScene } from './scenes/ConfirmScene';
 import { DifficultyScene } from './scenes/DifficultyScene';
+import { LevelGridScene } from './scenes/LevelGridScene';
+import { LevelSelectScene } from './scenes/LevelSelectScene';
 import { LobbyScene } from './scenes/LobbyScene';
 import { PlaceholderScene } from './scenes/PlaceholderScene';
 import { GAME_HEIGHT, GAME_WIDTH } from './core/Palette';
 import { installBackGuard } from './core/backGuard';
 import { CrowdGatesScene } from './games/crowd-gates/CrowdGatesScene';
+import { WaterSortScene } from './games/water-sort/WaterSortScene';
 
 const game = new Phaser.Game({
   type: Phaser.AUTO,
@@ -18,7 +21,10 @@ const game = new Phaser.Game({
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
-  scene: [BootScene, LobbyScene, DifficultyScene, PlaceholderScene, CrowdGatesScene, ConfirmScene],
+  scene: [
+    BootScene, LobbyScene, DifficultyScene, LevelSelectScene, LevelGridScene, PlaceholderScene,
+    CrowdGatesScene, WaterSortScene, ConfirmScene,
+  ],
 });
 
 installBackGuard(game);

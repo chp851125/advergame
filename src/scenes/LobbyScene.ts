@@ -92,6 +92,7 @@ export class LobbyScene extends Phaser.Scene {
       release();
       if (!tapped) return;
       if (def.status !== 'ready') this.scene.start('PlaceholderScene', { id: def.id });
+      else if (def.levelSelect) this.scene.start('LevelSelectScene', { id: def.id });
       else if (def.difficulties.length > 0) this.scene.start('DifficultyScene', { id: def.id });
       else this.scene.start(def.sceneKey);
     });

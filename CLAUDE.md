@@ -28,7 +28,7 @@
 
 ## 專案規則
 - 介面文字一律繁體中文（台灣）
-- 不使用 cookie / localStorage / sessionStorage / IndexedDB；進度與模式只存記憶體，重新整理即重置
+- 不使用 cookie / localStorage / sessionStorage / IndexedDB；進度只存記憶體，重新整理即重置
 - 每款遊戲都要有「重新開始」按鈕（取代 RESET）
 - 每款遊戲結構：`src/games/<id>/` 內含 `<Id>Scene.ts`（繼承 BaseGameScene）與 `levels.ts`
 - 新遊戲要在 `src/core/GameRegistry.ts` 登錄並把 status 改為 `ready`
@@ -38,11 +38,12 @@
 - 即時進行的遊戲要有「暫停」鈕（BaseGameScene `supportsPause()`），確認／暫停視窗統一用 `src/core/dialog.ts`
 - 上一頁防呆（`src/core/backGuard.ts`）：遊戲中按上一頁先詢問是否回大廳，大廳按上一頁先詢問是否離開
 - 大數字用中文單位（萬、億、兆…）顯示；crowd-gates 每波結算時人數滿 1 兆就除以 1 兆重新輪迴
+- 有選關的遊戲在 GameRegistry 設定 levelSelect（難度分組），進入順序為 大廳 → LevelSelectScene → LevelGridScene → 遊戲場景；通關記錄只存記憶體，重新整理即清空；選關遊戲沒有失敗判定，只判定成功
+- water-sort 分簡單/中等/困難，各 20 關，用逆向倒水產生以保證有解；復原每關 3 次
 
 ## 模式
-- 難度在進入遊戲後選擇（`DifficultyScene`），大廳不放模式切換；各遊戲的難度選項定義於 `GameRegistry` 的 `difficulties`（型別在 `src/core/mode.ts`），不適合分難度的遊戲給空陣列
-- 預設兩檔：casual（休閒）完全無限制，無限時、無限步數、無墨水量限制；normal（一般）套用關卡資料中的 `limits`（例如步數上限、墨水量），上限要寬鬆（最佳解的 1.5 倍以上）
-- crowd-gates 用三檔：簡單 / 普通 / 困難
+- 已取消全域休閒/一般模式，難度內建於各遊戲的關卡設計
+- crowd-gates 用三檔：簡單 / 普通 / 困難，進入遊戲後選擇（`DifficultyScene`，選項定義於 `GameRegistry` 的 `difficulties`，型別在 `src/core/mode.ts`）
 - 只有玩法本質需要時才有時間限制（例如畫線保護的「撐過 N 秒」），其餘不得加入限時
 - 不提供快轉鈕
 
@@ -61,14 +62,13 @@
 7. pin-pull 拔針救人（手工）　8. screw-puzzle 螺絲拆解（手工）　9. draw-shield 畫線保護（手工）
 
 ## 進度清單
-- [x] 步驟 1：專案框架 + 大廳 + 模式切換 + 共用元件 + 部署檔（分支 feat/lobby-framework）
+- [x] 步驟 1：專案框架 + 大廳 + 共用元件 + 部署檔
 - [x] 步驟 2a：crowd-gates（無盡跑酷版）
-- [x] 試玩修正：難度改為進遊戲選、10 列一波、×0 陷阱、數字單位、上一頁防呆
-- [x] 試玩修正 2：兆輪迴、普通與困難加速
-- [x] 試玩修正 3：第 1 波每列簡單 3 秒／普通 2 秒／困難 1 秒、每波快 2%（上限 1.3 倍）、暫停功能
-- [x] 試玩修正 4：第 1 波每列簡單 2.9 秒／普通 1.8 秒／困難 1 秒、每波快 3% 且無上限（後改為 5%）
-- [ ] 步驟 2b：number-tower
-- [ ] 步驟 3：water-sort、pipe-connect
-- [ ] 步驟 4：parking-jam、blackhole
-- [ ] 步驟 5：pin-pull、screw-puzzle
-- [ ] 步驟 6：draw-shield + 整體美術與手感調整
+- [x] 步驟 2b：water-sort（三難度選關）
+- [ ] 步驟 3a：pipe-connect
+- [ ] 步驟 3b：parking-jam
+- [ ] 步驟 4a：blackhole
+- [ ] 步驟 4b：pin-pull
+- [ ] 步驟 5a：screw-puzzle
+- [ ] 步驟 5b：draw-shield
+- [ ] 步驟 6：number-tower（已延後）+ 整體美術與手感調整

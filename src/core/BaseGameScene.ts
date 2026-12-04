@@ -2,25 +2,22 @@ import Phaser from 'phaser';
 import { GAMES, type GameDef } from './GameRegistry';
 import { GAME_WIDTH, Palette, shade } from './Palette';
 import { openDialog } from './dialog';
-import { getDifficulty } from './mode';
+import { markCleared, setLastPlayed } from './progress';
 import { addText, createButton, drawGradientBg, showResultPanel } from './ui';
 
 export const TOP_BAR_HEIGHT = 120;
-const UNDO_LIMIT = 3;
-
-/** 各遊戲目前關卡，只存在記憶體 */
-const progress = new Map<string, number>();
 
 export abstract class BaseGameScene extends Phaser.Scene {
   protected levelIndex = 0;
+  protected groupId = '';
   protected gameDef: GameDef;
   private finished = false;
   private hudText?: Phaser.GameObjects.Text;
-  private undoLeft = UNDO_LIMIT;
+  private undoLeft = 0;
   private undoButtons: Phaser.GameObjects.Container[] = [];
 
-  constructor(id: string) {
-    super(id);
+  constructor(id: string, sceneKey: string = id) {
+    super(sceneKey);
     const def = GAMES.find((g) => g.id === id);
     if (!def) throw new Error(`未登錄的遊戲：${id}`);
     this.gameDef = def;
@@ -29,13 +26,17 @@ export abstract class BaseGameScene extends Phaser.Scene {
   protected abstract buildLevel(index: number): void;
   protected abstract getTotalLevels(): number;
 
+  init(data: { groupId?: string; levelIndex?: number }): void {
+    this.groupId = data.groupId ?? '';
+    this.levelIndex = data.levelIndex ?? 0;
+  }
+
   create(): void {
     this.finished = false;
-    this.undoLeft = UNDO_LIMIT;
+    this.undoLeft = this.undoLimit();
     this.undoButtons = [];
-    this.levelIndex = this.isEndless()
-      ? 0
-      : Phaser.Math.Clamp(progress.get(this.gameDef.id) ?? 0, 0, this.getTotalLevels() - 1);
+    this.levelIndex = this.isEndless() ? 0 : Phaser.Math.Clamp(this.levelIndex, 0, this.getTotalLevels() - 1);
+    if (!this.isEndless()) setLastPlayed(this.gameDef.id, this.groupId, this.levelIndex);
     drawGradientBg(this, shade(this.gameDef.color, -0.35), Palette.bgBottom);
     this.createTopBar();
     this.buildLevel(this.levelIndex);
@@ -44,8 +45,8 @@ export abstract class BaseGameScene extends Phaser.Scene {
 
   private createTopBar(): void {
     const y = TOP_BAR_HEIGHT / 2;
-    createButton(this, 110, y, 180, 68, '返回大廳', () => this.goLobby()).setDepth(500);
-    const center = this.isEndless() ? this.getHudText() : `第 ${this.levelIndex + 1} / ${this.getTotalLevels()} 關`;
+    createButton(this, 110, y, 180, 68, this.backScene().label, () => this.goBack()).setDepth(500);
+    const center = this.isEndless() ? this.getHudText() : this.getLevelText();
     this.hudText = addText(this, GAME_WIDTH / 2, y, center, 32).setDepth(500);
     createButton(this, GAME_WIDTH - 110, y, 180, 68, '重新開始', () => this.restartLevel(), Palette.secondary)
       .setDepth(500);
@@ -76,11 +77,8 @@ export abstract class BaseGameScene extends Phaser.Scene {
   }
 
   private useUndo(): void {
-    if (this.finished || !this.canUndo()) return;
-    if (!this.isCasual()) {
-      if (this.undoLeft <= 0) return;
-      this.undoLeft--;
-    }
+    if (this.finished || this.undoLeft <= 0 || !this.canUndo()) return;
+    this.undoLeft--;
     this.undo();
     this.refreshUndoButton();
   }
@@ -88,8 +86,8 @@ export abstract class BaseGameScene extends Phaser.Scene {
   /** 子類別在 canUndo() 結果改變後呼叫 */
   protected refreshUndoButton(): void {
     if (this.undoButtons.length === 0) return;
-    const enabled = this.canUndo() && (this.isCasual() || this.undoLeft > 0);
-    const label = this.isCasual() ? '復原' : `復原 (${this.undoLeft})`;
+    const enabled = this.canUndo() && this.undoLeft > 0;
+    const label = Number.isFinite(this.undoLeft) ? `復原 (${this.undoLeft})` : '復原';
     this.undoButtons.forEach((button, i) => {
       (button.list[1] as Phaser.GameObjects.Text).setText(label);
       button.setVisible(enabled === (i === 0));
@@ -99,19 +97,17 @@ export abstract class BaseGameScene extends Phaser.Scene {
   protected win(): void {
     if (this.finished) return;
     this.finished = true;
+    markCleared(this.gameDef.id, this.groupId, this.levelIndex);
     const isLast = this.levelIndex >= this.getTotalLevels() - 1;
     showResultPanel(
       this,
       'win',
       {
-        next: () => {
-          progress.set(this.gameDef.id, this.levelIndex + 1);
-          this.scene.restart();
-        },
+        next: isLast ? undefined : () => this.startLevel(this.levelIndex + 1),
         retry: () => this.restartLevel(),
-        lobby: () => this.goLobby(),
+        back: () => this.goBack(),
       },
-      isLast ? { title: '全破', lobbyOnly: true } : {},
+      { backLabel: this.backScene().label },
     );
   }
 
@@ -121,19 +117,36 @@ export abstract class BaseGameScene extends Phaser.Scene {
     showResultPanel(
       this,
       'lose',
-      { retry: () => this.restartLevel(), lobby: () => this.goLobby() },
-      this.isEndless() ? { retryLabel: '再玩一次', subtitle: this.getResultText() } : {},
+      { retry: () => this.restartLevel(), back: () => this.goBack() },
+      {
+        backLabel: this.backScene().label,
+        ...(this.isEndless() ? { retryLabel: '再玩一次', subtitle: this.getResultText() } : {}),
+      },
     );
   }
 
   /** 重啟場景：物件、計時器、tween、物理世界一併清除後重新 buildLevel */
   protected restartLevel(): void {
-    progress.set(this.gameDef.id, this.levelIndex);
-    this.scene.restart();
+    this.startLevel(this.levelIndex);
   }
 
-  protected isCasual(): boolean {
-    return getDifficulty() === 'casual';
+  private startLevel(levelIndex: number): void {
+    this.scene.restart({ groupId: this.groupId, levelIndex });
+  }
+
+  /** 頂部列與結果面板「返回」按鈕的去處 */
+  protected backScene(): { key: string; data?: object; label: string } {
+    return { key: 'LobbyScene', label: '回大廳' };
+  }
+
+  private goBack(): void {
+    const { key, data } = this.backScene();
+    this.scene.start(key, data);
+  }
+
+  /** 關卡模式的頂部列中間文字 */
+  protected getLevelText(): string {
+    return `第 ${this.levelIndex + 1} / ${this.getTotalLevels()} 關`;
   }
 
   /** 無盡模式：沒有關卡與過關 */
@@ -159,6 +172,11 @@ export abstract class BaseGameScene extends Phaser.Scene {
     return false;
   }
 
+  /** 每關可復原次數 */
+  protected undoLimit(): number {
+    return Infinity;
+  }
+
   /** 目前是否有可復原的步驟 */
   protected canUndo(): boolean {
     return true;
@@ -167,10 +185,6 @@ export abstract class BaseGameScene extends Phaser.Scene {
   protected undo(): void {}
 
   goLobby(): void {
-    // 全破後再進入時從第 1 關開始
-    if (!this.isEndless() && this.finished && this.levelIndex >= this.getTotalLevels() - 1) {
-      progress.delete(this.gameDef.id);
-    }
     this.scene.start('LobbyScene');
   }
 }

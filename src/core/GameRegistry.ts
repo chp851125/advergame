@@ -1,4 +1,5 @@
-import { DEFAULT_DIFFICULTIES, type Difficulty, THREE_LEVELS } from './mode';
+import { TIERS } from '../games/water-sort/levels';
+import { type Difficulty, THREE_LEVELS } from './mode';
 
 export interface GameDef {
   id: string;
@@ -10,15 +11,21 @@ export interface GameDef {
   kind: 'generated' | 'handmade';
   /** 空陣列代表不分難度，直接進遊戲 */
   difficulties: Difficulty[];
+  /** 有選關的遊戲：依難度分組 */
+  levelSelect?: { playKey: string; groups: { id: string; name: string; count: number; color: number }[] };
 }
 
 function def(id: string, title: string, subtitle: string, color: number, kind: GameDef['kind']): GameDef {
-  return { id, title, subtitle, color, sceneKey: id, status: 'coming', kind, difficulties: DEFAULT_DIFFICULTIES };
+  return { id, title, subtitle, color, sceneKey: id, status: 'coming', kind, difficulties: [] };
 }
 
 export const GAMES: GameDef[] = [
   { ...def('crowd-gates', '數字閘門跑酷', '一路滾大人群，打倒擋路的敵人', 0x4f8cff, 'generated'), status: 'ready', difficulties: THREE_LEVELS },
-  def('water-sort', '水排序', '把顏色倒回同一管', 0x22b8cf, 'generated'),
+  {
+    ...def('water-sort', '水排序', '把顏色倒回同一管', 0x22b8cf, 'generated'),
+    status: 'ready',
+    levelSelect: { playKey: 'water-sort-play', groups: TIERS },
+  },
   def('parking-jam', '停車場疏通', '依序讓車子開出去', 0xf59f00, 'generated'),
   def('pipe-connect', '接水管', '轉動水管接通水源', 0x2fb380, 'generated'),
   def('number-tower', '數字攻塔', '挑對順序越打越強', 0x845ef7, 'generated'),
