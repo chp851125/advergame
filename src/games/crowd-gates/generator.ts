@@ -24,8 +24,8 @@ export interface Rules {
 }
 
 export const RULES: Record<string, Rules> = {
-  easy: { rowSeconds: 3, boss: [0.3, 0.02, 0.6], zeroChance: 0, wideFrom: 6, enemyFrom: 4, strictFrom: Infinity },
-  normal: { rowSeconds: 2, boss: [0.45, 0.03, 0.82], zeroChance: 0.15, wideFrom: 3, enemyFrom: 2, strictFrom: 2 },
+  easy: { rowSeconds: 2.9, boss: [0.3, 0.02, 0.6], zeroChance: 0, wideFrom: 6, enemyFrom: 4, strictFrom: Infinity },
+  normal: { rowSeconds: 1.8, boss: [0.45, 0.03, 0.82], zeroChance: 0.15, wideFrom: 3, enemyFrom: 2, strictFrom: 2 },
   hard: { rowSeconds: 1, boss: [0.6, 0.04, 0.93], zeroChance: 0.3, wideFrom: 2, enemyFrom: 1, strictFrom: 1 },
 };
 
