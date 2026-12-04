@@ -20,6 +20,8 @@ export interface TileView {
   /** 水源或花朵，不跟著轉 */
   icon?: Phaser.GameObjects.Graphics;
   shape: number;
+  /** 水管目前角度，不取餘數（Phaser 的 angle 會折回 ±180，直接補間會繞遠路） */
+  spin: number;
   isSource: boolean;
   wet?: boolean;
 }
@@ -35,7 +37,7 @@ export function createTile(
   const bg = scene.add.graphics({ x, y });
   const pipe = scene.add.graphics({ x, y }).setDepth(10);
   const icon = isSource || degree(shape) === 1 ? scene.add.graphics({ x, y }).setDepth(20) : undefined;
-  return { x, y, size, bg, pipe, icon, shape, isSource };
+  return { x, y, size, bg, pipe, icon, shape, spin: 0, isSource };
 }
 
 /** 依通水狀態重繪；狀態沒變就略過 */
