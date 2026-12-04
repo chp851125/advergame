@@ -65,7 +65,7 @@
 - [x] 步驟 1：專案框架 + 大廳 + 共用元件 + 部署檔
 - [x] 步驟 2a：crowd-gates（無盡跑酷版）
 - [x] 步驟 2b：water-sort（三難度選關）
-- [x] 試玩修正：water-sort 拖曳倒水、各難度增為 30 關
+- [x] 試玩修正：water-sort 拖曳倒水、各難度增為 30 關、選關格子改 5 欄
 - [ ] 步驟 3a：pipe-connect
 - [ ] 步驟 3b：parking-jam
 - [ ] 步驟 4a：blackhole

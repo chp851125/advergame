@@ -5,9 +5,9 @@ import { GAME_HEIGHT, GAME_WIDTH, Palette, shade } from '../core/Palette';
 import { getLastPlayed, isCleared } from '../core/progress';
 import { TAP_SLOP, addText, createButton, drawGradientBg } from '../core/ui';
 
-const COLS = 4;
-const CELL = 140;
-const GAP = 24;
+const COLS = 5;
+const CELL = 116;
+const GAP = 20;
 /** 格子可視區域上緣 */
 const VIEW_TOP = 240;
 const PAD = 24;
@@ -102,7 +102,7 @@ export class LevelGridScene extends Phaser.Scene {
     const g = this.add.graphics();
     g.fillStyle(Palette.shadow, 0.4).fillRoundedRect(-s / 2, -s / 2 + 8, s, s, 28);
     fillRoundedGradient(g, -s / 2, -s / 2, s, s, 28, shade(color, 0.22), shade(color, -0.18));
-    const label = addText(this, 0, 0, String(index + 1), 56);
+    const label = addText(this, 0, 0, String(index + 1), 48);
     label.setShadow(0, 3, 'rgba(0,0,0,0.3)', 2);
     cell.add([g, label]);
 
