@@ -13,7 +13,7 @@ const CROWD_Y = 1000;
 const MIN_X = 60;
 const MAX_X = 660;
 /** 每波加速比例，不設上限 */
-const WAVE_SPEEDUP = 0.03;
+const WAVE_SPEEDUP = 0.05;
 const FOLLOW_RATE = 15; // 約 0.2 秒到位
 const START_COUNT = 10;
 const FIRST_ROW_Y = 420;
