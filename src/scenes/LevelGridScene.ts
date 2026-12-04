@@ -4,6 +4,7 @@ import { GAMES } from '../core/GameRegistry';
 import { GAME_HEIGHT, GAME_WIDTH, Palette, shade } from '../core/Palette';
 import { getLastPlayed, isCleared } from '../core/progress';
 import { TAP_SLOP, addText, createButton, drawGradientBg } from '../core/ui';
+import { createVariantButton } from '../core/variantButton';
 
 const COLS = 5;
 const CELL = 116;
@@ -32,15 +33,18 @@ export class LevelGridScene extends Phaser.Scene {
   }
 
   create(): void {
-    const levelSelect = GAMES.find((g) => g.id === this.gameId)?.levelSelect;
+    const def = GAMES.find((g) => g.id === this.gameId);
+    const levelSelect = def?.levelSelect;
     const group = levelSelect?.groups.find((g) => g.id === this.groupId);
-    if (!levelSelect || !group) {
+    if (!def || !levelSelect || !group) {
       this.scene.start('LobbyScene');
       return;
     }
     this.dragging = false;
     drawGradientBg(this, shade(group.color, -0.55), Palette.bgBottom);
     createButton(this, 110, 60, 180, 68, '返回', () => this.scene.start('LevelSelectScene', { id: this.gameId }));
+    createVariantButton(this, GAME_WIDTH - 110, 60, def, () =>
+      this.scene.restart({ id: this.gameId, groupId: this.groupId }));
     addText(this, GAME_WIDTH / 2, 165, group.name, 84, group.color).setShadow(0, 6, 'rgba(0,0,0,0.45)', 4);
 
     this.content = this.add.container(0, 0);
