@@ -8,9 +8,9 @@ export interface WaterLevel {
 }
 
 export const TIERS = [
-  { id: 'easy', name: '簡單', count: 20, color: 0x4cc38a },
-  { id: 'normal', name: '中等', count: 20, color: 0xff9f1c },
-  { id: 'hard', name: '困難', count: 20, color: 0xef476f },
+  { id: 'easy', name: '簡單', count: 30, color: 0x4cc38a },
+  { id: 'normal', name: '中等', count: 30, color: 0xff9f1c },
+  { id: 'hard', name: '困難', count: 30, color: 0xef476f },
 ];
 
 /** 最上層同色連續段數 */
