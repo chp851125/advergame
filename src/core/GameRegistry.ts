@@ -1,3 +1,4 @@
+import { TIERS as HOLE_TIERS } from '../games/blackhole/levels';
 import { MODES as PARKING_MODES, TIERS as PARKING_TIERS } from '../games/parking-jam/levels';
 import { TIERS as PIPE_TIERS } from '../games/pipe-connect/levels';
 import { TIERS } from '../games/water-sort/levels';
@@ -44,7 +45,11 @@ export const GAMES: GameDef[] = [
     levelSelect: { playKey: 'pipe-connect-play', groups: PIPE_TIERS },
   },
   def('number-tower', '數字攻塔', '挑對順序越打越強', 0x845ef7, 'generated'),
-  def('blackhole', '黑洞吞噬', '由小到大吞下一切', 0x5c5fc9, 'handmade'),
+  {
+    ...def('blackhole', '黑洞吞噬', '由小到大吞下一切', 0x5c5fc9, 'handmade'),
+    status: 'ready',
+    levelSelect: { playKey: 'blackhole-play', groups: HOLE_TIERS },
+  },
   def('pin-pull', '拔針救人', '拔對順序才能脫困', 0xf06595, 'handmade'),
   def('screw-puzzle', '螺絲拆解', '拆螺絲讓木板落下', 0xc98a4b, 'handmade'),
   def('draw-shield', '畫線保護', '一筆畫出你的防線', 0xf76757, 'handmade'),

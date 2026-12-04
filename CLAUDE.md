@@ -36,6 +36,7 @@
 - 純靜態，不得有任何伺服器端程式
 - crowd-gates 為無盡模式：無關卡、無過關，玩到死為止，成績為波數；每波 10 列加 1 個 BOSS，打倒後走一小段空路接下一波
 - 即時進行的遊戲要有「暫停」鈕（BaseGameScene `supportsPause()`），確認／暫停視窗統一用 `src/core/dialog.ts`
+- blackhole 分簡單/中等/困難各 3 關（手工，資料在 `levels.ts`）；點物件吞噬，等級不足吞不下、超過上限擠不過窄門，瘦身藥降一級，吞光所有有數字的物件才過關；復原每關 3 次
 - 上一頁防呆（`src/core/backGuard.ts`）：遊戲中按上一頁先詢問是否回大廳，大廳按上一頁先詢問是否離開
 - 大數字用中文單位（萬、億、兆…）顯示；crowd-gates 每波結算時人數滿 1 兆就除以 1 兆重新輪迴
 - 有選關的遊戲在 GameRegistry 設定 levelSelect（難度分組），進入順序為 大廳 → LevelSelectScene → LevelGridScene → 遊戲場景；通關記錄只存記憶體，重新整理即清空；選關遊戲沒有失敗判定，只判定成功
@@ -70,7 +71,7 @@
 - [x] 試玩修正：water-sort 拖曳倒水、各難度增為 30 關、選關格子改 5 欄
 - [x] 步驟 3a：pipe-connect（三難度各 30 關）
 - [x] 步驟 3b：parking-jam（經典／紅車雙模式，三難度各 30 關）
-- [ ] 步驟 4a：blackhole
+- [x] 步驟 4a：blackhole（三難度各 3 關）
 - [ ] 步驟 4b：pin-pull
 - [ ] 步驟 5a：screw-puzzle
 - [ ] 步驟 5b：draw-shield
