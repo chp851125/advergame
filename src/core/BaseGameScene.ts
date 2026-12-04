@@ -4,6 +4,7 @@ import { GAME_WIDTH, Palette, shade } from './Palette';
 import { openDialog } from './dialog';
 import { markCleared, setLastPlayed } from './progress';
 import { addText, createButton, drawGradientBg, showResultPanel } from './ui';
+import { createVariantButton } from './variantButton';
 
 export const TOP_BAR_HEIGHT = 120;
 
@@ -51,6 +52,8 @@ export abstract class BaseGameScene extends Phaser.Scene {
     createButton(this, GAME_WIDTH - 110, y, 180, 68, '重新開始', () => this.restartLevel(), Palette.secondary)
       .setDepth(500);
     if (this.supportsUndo()) this.createUndoButton();
+    createVariantButton(this, GAME_WIDTH - 110, TOP_BAR_HEIGHT + 48, this.gameDef, () => this.restartLevel())
+      ?.setDepth(500);
     if (this.supportsPause()) {
       createButton(this, GAME_WIDTH - 110, TOP_BAR_HEIGHT + 48, 180, 64, '暫停', () => this.pauseGame(), Palette.accent)
         .setDepth(500);

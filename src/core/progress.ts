@@ -2,7 +2,16 @@
 const cleared = new Map<string, Set<number>>();
 const lastPlayed = new Map<string, number>();
 
-const keyOf = (gameId: string, groupId: string) => `${gameId}/${groupId}`;
+/** 有多種玩法的遊戲目前選哪一種；通關記錄依玩法分開 */
+const variants = new Map<string, number>();
+
+export const getVariant = (gameId: string): number => variants.get(gameId) ?? 0;
+
+export function setVariant(gameId: string, variant: number): void {
+  variants.set(gameId, variant);
+}
+
+const keyOf = (gameId: string, groupId: string) => `${gameId}/${groupId}/${getVariant(gameId)}`;
 
 export function markCleared(gameId: string, groupId: string, index: number): void {
   const key = keyOf(gameId, groupId);

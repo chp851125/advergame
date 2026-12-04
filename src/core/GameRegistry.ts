@@ -1,3 +1,4 @@
+import { MODES as PARKING_MODES, TIERS as PARKING_TIERS } from '../games/parking-jam/levels';
 import { TIERS } from '../games/water-sort/levels';
 import { type Difficulty, THREE_LEVELS } from './mode';
 
@@ -12,7 +13,12 @@ export interface GameDef {
   /** 空陣列代表不分難度，直接進遊戲 */
   difficulties: Difficulty[];
   /** 有選關的遊戲：依難度分組 */
-  levelSelect?: { playKey: string; groups: { id: string; name: string; count: number; color: number }[] };
+  levelSelect?: {
+    playKey: string;
+    groups: { id: string; name: string; count: number; color: number }[];
+    /** 同一批關卡的多種玩法，第一個為預設 */
+    variants?: { name: string }[];
+  };
 }
 
 function def(id: string, title: string, subtitle: string, color: number, kind: GameDef['kind']): GameDef {
@@ -26,7 +32,11 @@ export const GAMES: GameDef[] = [
     status: 'ready',
     levelSelect: { playKey: 'water-sort-play', groups: TIERS },
   },
-  def('parking-jam', '停車場疏通', '依序讓車子開出去', 0xf59f00, 'generated'),
+  {
+    ...def('parking-jam', '停車場疏通', '依序讓車子開出去', 0xf59f00, 'generated'),
+    status: 'ready',
+    levelSelect: { playKey: 'parking-jam-play', groups: PARKING_TIERS, variants: PARKING_MODES },
+  },
   def('pipe-connect', '接水管', '轉動水管接通水源', 0x2fb380, 'generated'),
   def('number-tower', '數字攻塔', '挑對順序越打越強', 0x845ef7, 'generated'),
   def('blackhole', '黑洞吞噬', '由小到大吞下一切', 0x5c5fc9, 'handmade'),

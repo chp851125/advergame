@@ -4,6 +4,7 @@ import { GAMES, type GameDef } from '../core/GameRegistry';
 import { GAME_WIDTH, Palette, shade } from '../core/Palette';
 import { countCleared } from '../core/progress';
 import { addText, createButton, drawGradientBg } from '../core/ui';
+import { createVariantButton } from '../core/variantButton';
 
 type Group = NonNullable<GameDef['levelSelect']>['groups'][number];
 
@@ -33,6 +34,7 @@ export class LevelSelectScene extends Phaser.Scene {
     const cx = GAME_WIDTH / 2;
     drawGradientBg(this, Palette.bgTop, Palette.bgBottom);
     createButton(this, 110, 60, 180, 68, '返回', () => this.scene.start('LobbyScene'));
+    createVariantButton(this, GAME_WIDTH - 110, 60, def, () => this.scene.restart({ id: this.gameId }));
     addText(this, cx, 170, def.title, 64).setShadow(0, 6, 'rgba(0,0,0,0.35)', 4);
     addText(this, cx, 250, '選擇難度', 28).setAlpha(0.85);
     def.levelSelect.groups.forEach((group, i) => {
