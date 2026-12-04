@@ -12,9 +12,8 @@ import { ensureCrowdTextures } from './textures';
 const CROWD_Y = 1000;
 const MIN_X = 60;
 const MAX_X = 660;
-/** 每波加速比例與上限倍率 */
-const WAVE_SPEEDUP = 0.02;
-const MAX_SPEEDUP = 1.3;
+/** 每波加速比例，不設上限 */
+const WAVE_SPEEDUP = 0.03;
 const FOLLOW_RATE = 15; // 約 0.2 秒到位
 const START_COUNT = 10;
 const FIRST_ROW_Y = 420;
@@ -110,7 +109,7 @@ export class CrowdGatesScene extends BaseGameScene {
   }
 
   private speed(): number {
-    const speedup = Math.min(1 + WAVE_SPEEDUP * (this.wave - 1), MAX_SPEEDUP);
+    const speedup = 1 + WAVE_SPEEDUP * (this.wave - 1);
     return (ROW_SPACING / this.rules.rowSeconds) * speedup;
   }
 
