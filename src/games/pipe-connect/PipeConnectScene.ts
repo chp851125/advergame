@@ -87,7 +87,8 @@ export class PipeConnectScene extends BaseGameScene {
       const x = left + (i % cols) * size;
       const y = top + Math.floor(i / cols) * size;
       const view = createTile(this, x, y, size, shape, i === source);
-      view.pipe.setAngle(this.turns[i] * 90);
+      view.spin = this.turns[i] * 90;
+      view.pipe.setAngle(view.spin);
       let down: { x: number; y: number } | undefined;
       this.add
         .zone(x, y, size, size)
@@ -115,9 +116,15 @@ export class PipeConnectScene extends BaseGameScene {
 
   private turn(i: number, step: number): void {
     this.turns[i] += step;
-    const { pipe } = this.views[i];
-    this.tweens.killTweensOf(pipe);
-    this.tweens.add({ targets: pipe, angle: this.turns[i] * 90, duration: TURN_MS, ease: 'Sine.easeOut' });
+    const view = this.views[i];
+    this.tweens.killTweensOf(view);
+    this.tweens.add({
+      targets: view,
+      spin: this.turns[i] * 90,
+      duration: TURN_MS,
+      ease: 'Sine.easeOut',
+      onUpdate: () => view.pipe.setAngle(view.spin),
+    });
     this.refreshWater();
     this.refreshUndoButton();
   }
