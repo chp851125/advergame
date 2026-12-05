@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { BaseGameScene, TOP_BAR_HEIGHT } from '../../core/BaseGameScene';
 import { burst } from '../../core/art';
 import { GAME_WIDTH, Palette } from '../../core/Palette';
-import { addText } from '../../core/ui';
+import { addText, createButton } from '../../core/ui';
 import { type HoleView, createHole, createItem, paintHole } from './art';
 import { FIELD_H, FIELD_W, KINDS, type Kind, type LevelDef } from './layout';
 import { TIERS, levelAt } from './levels';
@@ -30,6 +30,8 @@ export class BlackholeScene extends BaseGameScene {
   private remaining = 0;
   private started = false;
   private done = false;
+  /** 場景實例會重複使用，換關與重新開始都保留；重新整理即回到限時 */
+  private timed = true;
 
   constructor() {
     super('blackhole', 'blackhole-play');
@@ -73,12 +75,20 @@ export class BlackholeScene extends BaseGameScene {
     this.hole = createHole(this, LEFT + this.sim.x, TOP + this.sim.y);
 
     this.clock = addText(this, GAME_WIDTH / 2, HUD_Y, '', 40);
+    this.createTimeToggle();
     this.createTargets();
     addText(this, GAME_WIDTH / 2, HINT_Y, this.def.hint, 24);
     this.bar = this.add.graphics();
     this.barText = addText(this, GAME_WIDTH / 2, BAR_Y, '', 22).setStroke('#000000', 4);
     this.refresh();
     this.bindPointer();
+  }
+
+  private createTimeToggle(): void {
+    createButton(this, 110, HUD_Y, 180, 64, `限時：${this.timed ? '開' : '關'}`, () => {
+      this.timed = !this.timed;
+      this.restartLevel();
+    }, this.timed ? Palette.success : Palette.neutral);
   }
 
   private createTargets(): void {
@@ -125,7 +135,7 @@ export class BlackholeScene extends BaseGameScene {
   }
 
   update(_time: number, delta: number): void {
-    if (this.done || !this.started) return;
+    if (this.done || !this.started || !this.timed) return;
     this.remaining = Math.max(0, this.remaining - Math.min(delta / 1000, 0.1));
     if (this.remaining === 0) this.finish(false, '時間到');
     this.refreshClock();
@@ -157,6 +167,10 @@ export class BlackholeScene extends BaseGameScene {
   }
 
   private refreshClock(): void {
+    if (!this.timed) {
+      this.clock.setText('不限時間').setColor('#ffffff');
+      return;
+    }
     this.clock.setText(`剩 ${Math.ceil(this.remaining)} 秒`).setColor(this.remaining <= 10 ? '#ff8787' : '#ffffff');
   }
 
