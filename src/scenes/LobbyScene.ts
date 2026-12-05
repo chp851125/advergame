@@ -53,15 +53,15 @@ export class LobbyScene extends Phaser.Scene {
     fillRoundedGradient(g, -w / 2, -h / 2, w, h, 30, shade(def.color, 0.2), shade(def.color, -0.2));
     drawIcon(g, def.id, 0, -38, def.color);
 
-    const ready = def.status === 'ready';
-    g.fillStyle(ready ? Palette.success : Palette.shadow, ready ? 1 : 0.45);
-    g.fillRoundedRect(w / 2 - 130, -h / 2 + 12, 118, 36, 18);
-    const badge = addText(this, w / 2 - 71, -h / 2 + 30, ready ? '可玩' : '即將推出', 20);
     const title = addText(this, 0, 58, def.title, 34);
     title.setShadow(0, 3, 'rgba(0,0,0,0.3)', 2);
     const subtitle = addText(this, 0, 102, def.subtitle, 22).setAlpha(0.9);
 
-    const card = this.add.container(x, y, [g, badge, title, subtitle]);
+    const card = this.add.container(x, y, [g, title, subtitle]);
+    if (def.status !== 'ready') {
+      g.fillStyle(Palette.shadow, 0.45).fillRoundedRect(w / 2 - 130, -h / 2 + 12, 118, 36, 18);
+      card.add(addText(this, w / 2 - 71, -h / 2 + 30, '即將推出', 20));
+    }
     card.setSize(w, h).setInteractive({ useHandCursor: true });
 
     let pressed = false;
