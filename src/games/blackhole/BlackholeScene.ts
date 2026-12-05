@@ -4,8 +4,9 @@ import { burst } from '../../core/art';
 import { GAME_WIDTH, Palette } from '../../core/Palette';
 import { addText } from '../../core/ui';
 import { type HoleView, createHole, createItem, paintHole } from './art';
-import { FIELD_H, FIELD_W, KINDS, type Kind, LEVELS, type LevelDef, TIERS } from './levels';
-import { type State, THRESHOLDS, createState, levelOf, radiusOf, step } from './sim';
+import { FIELD_H, FIELD_W, KINDS, type Kind, type LevelDef } from './layout';
+import { TIERS, levelAt } from './levels';
+import { type State, THRESHOLDS, createState, levelOf, moveTo, radiusOf } from './sim';
 
 const LEFT = (GAME_WIDTH - FIELD_W) / 2;
 const TOP = 270;
@@ -14,9 +15,6 @@ const TARGET_Y = 234;
 const HINT_Y = 1214;
 const BAR_Y = 1254;
 const BAR_W = 520;
-const SUB_STEP = 1 / 60;
-/** 目標點最多領先黑洞這麼遠，手指停下黑洞就跟著停 */
-const LEASH = 45;
 const SWALLOW_MS = 200;
 const END_DELAY_MS = 450;
 
@@ -29,8 +27,6 @@ export class BlackholeScene extends BaseGameScene {
   private barText!: Phaser.GameObjects.Text;
   private clock!: Phaser.GameObjects.Text;
   private counters = new Map<Kind, Phaser.GameObjects.Text>();
-  private aim = { x: 0, y: 0 };
-  private finger?: { x: number; y: number };
   private remaining = 0;
   private started = false;
   private done = false;
@@ -64,11 +60,8 @@ export class BlackholeScene extends BaseGameScene {
   }
 
   protected buildLevel(index: number): void {
-    const offset = TIERS.slice(0, this.tierIndex).reduce((sum, t) => sum + t.count, 0);
-    this.def = LEVELS[offset + index];
+    this.def = levelAt(this.tierIndex, index);
     this.sim = createState(this.def);
-    this.aim = { x: this.sim.x, y: this.sim.y };
-    this.finger = undefined;
     this.remaining = this.def.time;
     this.started = false;
     this.done = false;
@@ -85,7 +78,7 @@ export class BlackholeScene extends BaseGameScene {
     this.bar = this.add.graphics();
     this.barText = addText(this, GAME_WIDTH / 2, BAR_Y, '', 22).setStroke('#000000', 4);
     this.refresh();
-    this.bindDrag();
+    this.bindPointer();
   }
 
   private createTargets(): void {
@@ -97,48 +90,30 @@ export class BlackholeScene extends BaseGameScene {
     }));
   }
 
-  /** 在畫面任意處拖曳，黑洞依手指位移移動 */
-  private bindDrag(): void {
-    const stop = () => {
-      this.finger = undefined;
-      this.aim = { x: this.sim.x, y: this.sim.y };
-    };
+  /** 按住場地時黑洞就在指標位置；移動途中掃過的東西一樣會吞下 */
+  private bindPointer(): void {
+    let holding = false;
+    const follow = (p: Phaser.Input.Pointer) => this.moveHole(p.x - LEFT, p.y - TOP);
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      if (p.y < TOP) return;
-      stop();
-      this.finger = { x: p.x, y: p.y };
+      if (p.y < TOP || this.done) return;
+      holding = true;
+      this.started = true;
+      follow(p);
     });
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
-      if (!this.finger || !p.isDown) return;
-      let dx = this.aim.x + p.x - this.finger.x - this.sim.x;
-      let dy = this.aim.y + p.y - this.finger.y - this.sim.y;
-      const far = Math.hypot(dx, dy);
-      if (far > LEASH) {
-        dx *= LEASH / far;
-        dy *= LEASH / far;
-      }
-      this.aim = {
-        x: Phaser.Math.Clamp(this.sim.x + dx, 0, FIELD_W),
-        y: Phaser.Math.Clamp(this.sim.y + dy, 0, FIELD_H),
-      };
-      this.finger = { x: p.x, y: p.y };
-      if (far > 0) this.started = true;
+      if (holding && p.isDown) follow(p);
     });
-    this.input.on('pointerup', stop);
-    this.input.on('pointerupoutside', stop);
+    const release = () => (holding = false);
+    this.input.on('pointerup', release);
+    this.input.on('pointerupoutside', release);
   }
 
-  update(_time: number, delta: number): void {
-    if (this.done || !this.started) return;
-    let dt = Math.min(delta / 1000, 0.1);
-    this.remaining = Math.max(0, this.remaining - dt);
+  private moveHole(x: number, y: number): void {
+    if (this.done) return;
     const before = this.sim.points;
-    while (dt > 0 && !this.done) {
-      for (const i of step(this.sim, this.def, this.aim.x, this.aim.y, Math.min(dt, SUB_STEP))) this.swallow(i);
-      dt -= SUB_STEP;
-      if (this.sim.left === 0 && !this.done) this.finish(true);
-    }
+    const eaten = moveTo(this.sim, this.def, x, y);
     this.hole.box.setPosition(LEFT + this.sim.x, TOP + this.sim.y);
+    for (const i of eaten) this.swallow(i);
     if (this.sim.points !== before) {
       if (levelOf(this.sim.points) !== levelOf(before)) {
         this.tweens.add({ targets: this.hole.box, scale: { from: 1.3, to: 1 }, duration: 240, ease: 'Back.easeOut' });
@@ -146,7 +121,13 @@ export class BlackholeScene extends BaseGameScene {
       }
       this.refresh();
     }
-    if (this.remaining === 0 && !this.done) this.finish(false, '時間到');
+    if (this.sim.left === 0 && !this.done) this.finish(true);
+  }
+
+  update(_time: number, delta: number): void {
+    if (this.done || !this.started) return;
+    this.remaining = Math.max(0, this.remaining - Math.min(delta / 1000, 0.1));
+    if (this.remaining === 0) this.finish(false, '時間到');
     this.refreshClock();
   }
 

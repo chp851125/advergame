@@ -1,87 +1,22 @@
-/**
- * 手工關卡（不依賴 Phaser）。座標以場地左上角為原點，場地 680x920。
- * 炸彈圍牆的缺口寬度決定黑洞最大能到幾級還鑽得過：A≤1、B≤2、C≤3、D≤4
- */
+/** 關卡清單（不依賴 Phaser）：手工關卡與 seed 產生的關卡，排列順序在 seeds.ts */
+import { generate } from './generate';
+import { type LevelDef, grid, wallH, wallV } from './layout';
+import { SLOTS } from './seeds';
+
 export const TIERS = [
-  { id: 'easy', name: '簡單', count: 3, color: 0x3ecf8e },
-  { id: 'normal', name: '中等', count: 3, color: 0xffb22e },
-  { id: 'hard', name: '困難', count: 3, color: 0xff5a5a },
+  { id: 'easy', name: '簡單', count: 30, color: 0x3ecf8e },
+  { id: 'normal', name: '中等', count: 30, color: 0xffb22e },
+  { id: 'hard', name: '困難', count: 30, color: 0xff5a5a },
 ];
 
-export const FIELD_W = 680;
-export const FIELD_H = 920;
-
-export type Kind = 'candy' | 'berry' | 'donut' | 'duck' | 'cupcake' | 'tree' | 'car' | 'house' | 'bomb';
-
-export const KINDS: Record<Kind, { size: number; radius: number }> = {
-  candy: { size: 1, radius: 14 },
-  berry: { size: 1, radius: 14 },
-  donut: { size: 2, radius: 22 },
-  duck: { size: 2, radius: 22 },
-  cupcake: { size: 3, radius: 30 },
-  tree: { size: 3, radius: 30 },
-  car: { size: 4, radius: 40 },
-  house: { size: 5, radius: 52 },
-  bomb: { size: 1, radius: 20 },
-};
-
-export interface Item {
-  kind: Kind;
-  x: number;
-  y: number;
-}
-
-export interface LevelDef {
-  time: number; // 秒，第一次移動才開始倒數
-  start: [number, number];
-  targets: Kind[]; // 場上這些種類要全部吞掉
-  items: Item[];
-  hint: string;
-}
-
-function grid(kind: Kind, cx: number, cy: number, cols: number, rows: number, gap = KINDS[kind].radius * 2 + 6): Item[] {
-  return Array.from({ length: cols * rows }, (_, i) => ({
-    kind,
-    x: cx + ((i % cols) - (cols - 1) / 2) * gap,
-    y: cy + (Math.floor(i / cols) - (rows - 1) / 2) * gap,
-  }));
-}
-
-const one = (kind: Kind, x: number, y: number): Item => ({ kind, x, y });
-
-const DOORS = { A: 52, B: 72, C: 98, D: 128 };
-type Door = [at: number, width: keyof typeof DOORS];
-
-/** 沿一條軸線排滿炸彈，doors 為缺口中心與寬度 */
-function spans(from: number, to: number, doors: Door[]): number[] {
-  const list: number[] = [];
-  let start = from;
-  const fill = (end: number) => {
-    const n = Math.max(1, Math.ceil((end - start) / 36));
-    for (let i = 0; i <= n; i++) list.push(start + ((end - start) * i) / n);
-  };
-  for (const [at, width] of [...doors].sort((a, b) => a[0] - b[0])) {
-    fill(at - DOORS[width] / 2);
-    start = at + DOORS[width] / 2;
-  }
-  fill(to);
-  return list;
-}
-
-const wallH = (y: number, from: number, to: number, ...doors: Door[]): Item[] =>
-  spans(from, to, doors).map((x) => one('bomb', x, y));
-
-const wallV = (x: number, from: number, to: number, ...doors: Door[]): Item[] =>
-  spans(from, to, doors).map((y) => one('bomb', x, y));
-
-export const LEVELS: LevelDef[] = [
+export const HANDMADE: LevelDef[] = [
   // 簡單
   {
     time: 25,
     start: [340, 780],
     targets: ['candy'],
     items: [...grid('candy', 340, 460, 5, 4, 44), ...grid('candy', 150, 220, 3, 3), ...grid('candy', 530, 220, 3, 3)],
-    hint: '拖曳移動黑洞，倒數結束前吞完目標',
+    hint: '按住拖曳，黑洞跟著指標走；倒數前吞完目標',
   },
   {
     time: 25,
@@ -207,3 +142,9 @@ export const LEVELS: LevelDef[] = [
     hint: '房子要長到最大才吞得下，順序決定一切',
   },
 ];
+
+/** seed 為負數代表手工關卡：-1 是 HANDMADE[0] */
+export function levelAt(tier: number, index: number): LevelDef {
+  const [seed, time] = SLOTS[tier][index];
+  return seed < 0 ? HANDMADE[-seed - 1] : { ...generate(tier, seed), time };
+}

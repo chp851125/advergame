@@ -36,7 +36,7 @@
 - 純靜態，不得有任何伺服器端程式
 - crowd-gates 為無盡模式：無關卡、無過關，玩到死為止，成績為波數；每波 10 列加 1 個 BOSS，打倒後走一小段空路接下一波
 - 即時進行的遊戲要有「暫停」鈕（BaseGameScene `supportsPause()`），確認／暫停視窗統一用 `src/core/dialog.ts`
-- blackhole 仿廣告常見的 All in Hole：關卡制，分簡單/中等/困難各 3 關（手工，資料在 `levels.ts`，規則在 `sim.ts`）；拖曳移動黑洞，倒數內吞完指定目標即過關，吞東西升級變大，吞到炸彈或時間到即失敗；炸彈牆缺口限制能鑽過的大小；第一次移動才開始倒數；有暫停鈕、無復原；改關卡後用 `node tools/blackhole/run.mjs` 驗證有解
+- blackhole 仿廣告常見的 All in Hole：關卡制，分簡單/中等/困難各 30 關（9 個手工關在 `levels.ts`，其餘由 `generate.ts` 依 `seeds.ts` 產生；改產生器、版面或規則後需重新搜尋，規則在 `sim.ts`）；按住時黑洞就在指標位置，移動途中掃過的東西一樣吞下，倒數內吞完指定目標即過關，吞東西升級變大，吞到炸彈或時間到即失敗；炸彈牆缺口限制能鑽過的大小；第一次移動才開始倒數；有暫停鈕、無復原；用 `node tools/blackhole/run.mjs` 驗證有解，`node tools/blackhole/run.mjs search 秒數` 重新搜尋
 - 上一頁防呆（`src/core/backGuard.ts`）：遊戲中按上一頁先詢問是否回大廳，大廳按上一頁先詢問是否離開
 - 大數字用中文單位（萬、億、兆…）顯示；crowd-gates 每波結算時人數滿 1 兆就除以 1 兆重新輪迴
 - 有選關的遊戲在 GameRegistry 設定 levelSelect（難度分組），進入順序為 大廳 → LevelSelectScene → LevelGridScene → 遊戲場景；通關記錄只存記憶體，重新整理即清空；選關遊戲沒有失敗判定，只判定成功（blackhole 例外）
@@ -76,6 +76,7 @@
 - [x] 步驟 4b：pin-pull（三難度各 3 關）
 - [x] 試玩修正：pin-pull 各難度增為 30 關、版型多樣化、難度提高、岩漿重畫
 - [x] 試玩修正：blackhole 改為廣告玩法（拖曳黑洞、限時吞目標、避炸彈）
+- [x] 試玩修正：blackhole 各難度增為 30 關、黑洞緊跟指標位置
 - [ ] 步驟 5a：screw-puzzle
 - [ ] 步驟 5b：draw-shield
 - [ ] 步驟 6：number-tower（已延後）+ 整體美術與手感調整

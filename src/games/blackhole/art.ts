@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { Palette, shade } from '../../core/Palette';
 import { addText } from '../../core/ui';
-import { KINDS, type Kind } from './levels';
+import { KINDS, type Kind } from './layout';
 
 const HOLE_RIM = 0x7048e8;
 const TEXTURE = 96;
