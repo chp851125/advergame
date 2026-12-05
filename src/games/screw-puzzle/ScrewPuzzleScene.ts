@@ -4,7 +4,7 @@ import { burst } from '../../core/art';
 import { GAME_WIDTH, Palette } from '../../core/Palette';
 import { type Pt, centroid, dist, rotateAbout, rotateSegs } from '../../core/plate';
 import { WOOD, drawPlate, drawScrew, dropPlate, turnPlate } from '../../core/screwArt';
-import { addText } from '../../core/ui';
+import { TAP_SLOP, addText } from '../../core/ui';
 import {
   PLATE_HALF, type PlateState, type PuzzleLevel, SCREW_R, type State, type Swing, TIERS, TUTORIAL_COUNT,
   cloneState, generateLevel, initialState, isOpen, isWon, move, moves,
@@ -16,9 +16,11 @@ const SWING_MS = 260;
 const WIN_DELAY_MS = 750;
 const SCREW_COLOR = 0xb9c2d6;
 const SELECT_COLOR = 0xffd43b;
+/** 觸控拖曳時螺絲浮在手指上方，才看得到 */
+const TOUCH_LIFT = 70;
 
 const HINTS = [
-  '先點螺絲、再點空孔；木板上的螺絲全拆掉就會掉落',
+  '把螺絲拖到空孔；木板上的螺絲全拆掉就會掉落',
   '只剩一顆螺絲的木板會往下擺，擺開後露出新的空孔',
   '螺絲插進對齊的板孔會再釘住木板，也能擋住擺盪',
 ];
@@ -32,6 +34,8 @@ export class ScrewPuzzleScene extends BaseGameScene {
   private marks!: Phaser.GameObjects.Graphics;
   private message!: Phaser.GameObjects.Text;
   private selected?: number;
+  private guide!: Phaser.GameObjects.Graphics;
+  private press?: { hole: number; x: number; y: number; dragging: boolean };
   private busy = false;
   private done = false;
 
@@ -74,6 +78,7 @@ export class ScrewPuzzleScene extends BaseGameScene {
     this.plates = [];
     this.screws = new Map();
     this.selected = undefined;
+    this.press = undefined;
     this.busy = false;
     this.done = false;
     const hint = this.tier.id === 'easy' && index < TUTORIAL_COUNT ? HINTS[index] : '把所有木板拆下來';
@@ -81,8 +86,12 @@ export class ScrewPuzzleScene extends BaseGameScene {
     this.message = addText(this, GAME_WIDTH / 2, 1215, '', 28).setColor('#ffd43b');
     this.createWall();
     this.marks = this.add.graphics().setDepth(45);
+    this.guide = this.add.graphics().setDepth(70);
     this.createBoard();
-    this.input.on('pointerup', (p: Phaser.Input.Pointer) => this.tap(p));
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.pressDown(p));
+    this.input.on('pointermove', (p: Phaser.Input.Pointer) => this.drag(p));
+    this.input.on('pointerup', (p: Phaser.Input.Pointer) => this.release(p));
+    this.input.on('pointerupoutside', () => this.cancelDrag());
   }
 
   private createWall(): void {
@@ -132,8 +141,8 @@ export class ScrewPuzzleScene extends BaseGameScene {
     }
   }
 
-  private tap(p: Phaser.Input.Pointer): void {
-    if (this.done || this.busy) return;
+  /** 指定位置上的牆孔，沒有則為 -1 */
+  private holeAt(p: Pt): number {
     let hole = -1;
     let best = TAP_RADIUS;
     this.level.holes.forEach((h, i) => {
@@ -143,6 +152,90 @@ export class ScrewPuzzleScene extends BaseGameScene {
         hole = i;
       }
     });
+    return hole;
+  }
+
+  private pressDown(p: Phaser.Input.Pointer): void {
+    if (this.done || this.busy) return;
+    const hole = this.holeAt(p);
+    this.press = hole >= 0 && this.state.filled[hole] ? { hole, x: p.x, y: p.y, dragging: false } : undefined;
+  }
+
+  private dragPoint(p: Phaser.Input.Pointer): Pt {
+    return { x: p.x, y: p.y - (p.wasTouch ? TOUCH_LIFT : 0) };
+  }
+
+  /** 按住螺絲移動超過門檻即拿起，不必先點選 */
+  private drag(p: Phaser.Input.Pointer): void {
+    const press = this.press;
+    if (!press || !p.isDown || this.done || this.busy) return;
+    if (!press.dragging) {
+      if (Math.hypot(p.x - press.x, p.y - press.y) <= TAP_SLOP) return;
+      press.dragging = true;
+      this.message.setText('');
+      this.select(press.hole);
+      this.screws.get(press.hole)?.setDepth(80).setScale(1.3);
+    }
+    const at = this.dragPoint(p);
+    this.screws.get(press.hole)?.setPosition(at.x, at.y);
+    this.drawGuide(press.hole, at);
+  }
+
+  /** 拖曳中：原孔到螺絲的連線，以及目前指到的孔能不能插 */
+  private drawGuide(from: number, at: Pt): void {
+    const start = this.level.holes[from];
+    const over = this.holeAt(at);
+    const target = over >= 0 && over !== from ? this.level.holes[over] : undefined;
+    const open = target !== undefined && isOpen(this.level, this.state, over);
+    const color = !target ? SELECT_COLOR : open ? Palette.success : Palette.danger;
+    this.guide.clear();
+    const dots = Math.floor(dist(start, at) / 24);
+    for (let i = 1; i < dots; i++) {
+      this.guide.fillStyle(color, 0.9)
+        .fillCircle(start.x + ((at.x - start.x) * i) / dots, start.y + ((at.y - start.y) * i) / dots, 5);
+    }
+    if (!target) return;
+    this.guide.fillStyle(color, 0.35).fillCircle(target.x, target.y, 44);
+    this.guide.lineStyle(7, color, 1).strokeCircle(target.x, target.y, 44);
+    if (open) return;
+    this.guide.lineBetween(target.x - 22, target.y - 22, target.x + 22, target.y + 22);
+    this.guide.lineBetween(target.x - 22, target.y + 22, target.x + 22, target.y - 22);
+  }
+
+  /** 螺絲放回原孔 */
+  private cancelDrag(): void {
+    const press = this.press;
+    this.press = undefined;
+    if (!press?.dragging) return;
+    this.guide.clear();
+    const home = this.level.holes[press.hole];
+    this.screws.get(press.hole)?.setPosition(home.x, home.y).setDepth(50);
+    this.select(undefined);
+  }
+
+  private release(p: Phaser.Input.Pointer): void {
+    const press = this.press;
+    if (!press?.dragging) {
+      this.press = undefined;
+      this.tap(p);
+      return;
+    }
+    const to = this.holeAt(this.dragPoint(p));
+    if (this.done || this.busy || to < 0 || to === press.hole || !isOpen(this.level, this.state, to)) {
+      if (to >= 0 && to !== press.hole) {
+        this.message.setText(this.state.filled[to] ? '這個孔已經有螺絲了' : '這個孔被木板擋住了');
+      }
+      this.cancelDrag();
+      return;
+    }
+    this.press = undefined;
+    this.guide.clear();
+    this.moveScrew(press.hole, to);
+  }
+
+  private tap(p: Phaser.Input.Pointer): void {
+    if (this.done || this.busy) return;
+    const hole = this.holeAt(p);
     if (hole < 0) return;
     this.message.setText('');
     if (this.state.filled[hole]) {
@@ -166,6 +259,7 @@ export class ScrewPuzzleScene extends BaseGameScene {
   private moveScrew(from: number, to: number): void {
     const view = this.screws.get(from)!;
     this.select(undefined);
+    view.setDepth(50);
     this.history.push(cloneState(this.state));
     const before = cloneState(this.state);
     const log: Swing[] = [];
@@ -259,6 +353,8 @@ export class ScrewPuzzleScene extends BaseGameScene {
     if (!previous) return;
     this.state = previous;
     this.selected = undefined;
+    this.press = undefined;
+    this.guide.clear();
     this.message.setText('');
     this.createBoard();
   }
