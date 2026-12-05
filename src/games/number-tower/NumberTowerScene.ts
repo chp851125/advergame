@@ -8,7 +8,8 @@ import { TIERS, type TowerLevel, apply, generateLevel } from './levels';
 
 const GROUND = 1150;
 const MAX_ROOM_H = 130;
-const TOWER_H = 800;
+// 塔頂上方要留給城垛與公主，不能碰到提示文字
+const TOWER_H = 710;
 const TOWER_X = 390;
 const ROOM_W = 290;
 const HOME_X = 115;
@@ -17,9 +18,9 @@ const NEXT_X = 635;
 const MOVE_MS = 170;
 
 const HINTS = [
-  '把勇者拖進房間（或直接點房間）：數字比你小才打得贏，贏了吸收它',
-  '倍數藥水何時喝差很多：先看看下一座塔有多強',
-  '陷阱遲早要踩：趁數字還小的時候踩比較划算',
+  '把勇者拖進房間（或直接點房間）\n數字比你小才打得贏，贏了吸收它',
+  '倍數藥水何時喝差很多\n先看看下一座塔有多強',
+  '陷阱遲早要踩\n趁數字還小的時候踩比較划算',
 ];
 
 interface State {
@@ -80,7 +81,7 @@ export class NumberTowerScene extends BaseGameScene {
     this.busy = false;
     this.drag = undefined;
     const hint = this.tier.id === 'easy' ? HINTS[index] : undefined;
-    addText(this, GAME_WIDTH / 2, 255, hint ?? '清空每座塔的所有房間，最後打倒魔王', 25).setAlpha(0.9);
+    addText(this, GAME_WIDTH / 2, 250, hint ?? '清空每座塔的所有房間，最後打倒魔王', 25).setAlign('center').setAlpha(0.9);
     this.status = addText(this, GAME_WIDTH / 2, 1215, '', 28);
     this.drawGround();
     this.layer = this.add.container(0, 0);
