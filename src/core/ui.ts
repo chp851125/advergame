@@ -141,16 +141,7 @@ export function showResultPanel(
     panel.add(createButton(scene, 0, -h / 2 + 235 + extra + i * 110, 360, 84, b.label, b.onClick, b.color));
   });
 
-  if (type === 'win') {
-    [-120, 0, 120].forEach((x, i) => {
-      const mid = x === 0;
-      const star = scene.add.star(x, -h / 2 - (mid ? 22 : 0), 5, mid ? 28 : 22, mid ? 60 : 46, 0xffd43b)
-        .setStrokeStyle(7, Palette.white).setScale(0);
-      panel.add(star);
-      scene.tweens.add({ targets: star, scale: 1, angle: { from: -120, to: 0 }, delay: 180 + i * 120, duration: 300,
-        ease: 'Back.easeOut' });
-    });
-  } else {
+  if (type === 'lose') {
     const hero = drawBlobHero(scene, 0, -h / 2 - 8, Palette.neutral);
     panel.add(hero);
     scene.tweens.add({ targets: hero, angle: { from: -10, to: 10 }, duration: 420, yoyo: true, repeat: -1,
