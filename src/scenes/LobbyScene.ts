@@ -160,6 +160,15 @@ function drawIcon(g: Phaser.GameObjects.Graphics, id: string, x: number, y: numb
         g.fillStyle(dark, 1).fillRect(x + sx - 8, y + sy - 2, 16, 4).fillRect(x + sx - 2, y + sy - 8, 4, 16);
       }
       break;
+    case 'screw-box':
+      [0xff6b6b, 0x4f8cff].forEach((c, i) => {
+        const bx = x - 80 + i * 86;
+        g.fillStyle(c, 1).fillRoundedRect(bx, y - 50, 74, 38, 9);
+        g.fillStyle(white, 1).fillCircle(bx + 20, y - 31, 10).fillCircle(bx + 52, y - 31, 10);
+      });
+      g.fillStyle(white, 0.3).fillRoundedRect(x - 80, y + 6, 160, 40, 20);
+      [yellow, 0xff6b6b, 0x8ce99a, white].forEach((c, i) => g.fillStyle(c, 1).fillCircle(x - 57 + i * 38, y + 26, 14));
+      break;
     case 'draw-shield':
       g.lineStyle(10, white, 1).beginPath();
       g.arc(x, y + 40, 65, Math.PI, Math.PI * 2).strokePath();
