@@ -1,6 +1,7 @@
 import { TIERS as HOLE_TIERS } from '../games/blackhole/levels';
 import { TIERS as SHIELD_TIERS } from '../games/draw-shield/levels';
 import { TIERS as TOWER_TIERS } from '../games/number-tower/levels';
+import { TIERS as ARROW_TIERS } from '../games/arrow-out/levels';
 import { MODES as PARKING_MODES, TIERS as PARKING_TIERS } from '../games/parking-jam/levels';
 import { TIERS as PIN_TIERS } from '../games/pin-pull/levels';
 import { TIERS as PIPE_TIERS } from '../games/pipe-connect/levels';
@@ -78,5 +79,10 @@ export const GAMES: GameDef[] = [
     ...def('draw-shield', '畫線保護', '一筆畫出你的防線', 0xf76757, 'generated'),
     status: 'ready',
     levelSelect: { playKey: 'draw-shield-play', groups: SHIELD_TIERS },
+  },
+  {
+    ...def('arrow-out', '箭頭解謎', '看清去路再點', 0x3b6fd4, 'generated'),
+    status: 'ready',
+    levelSelect: { playKey: 'arrow-out-play', groups: ARROW_TIERS },
   },
 ];

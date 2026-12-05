@@ -163,5 +163,11 @@ function drawIcon(g: Phaser.GameObjects.Graphics, id: string, x: number, y: numb
       g.fillStyle(dark, 1).fillCircle(x - 8, y + 21, 4).fillCircle(x + 8, y + 21, 4);
       g.fillStyle(Palette.shadow, 0.8).fillCircle(x - 62, y - 42, 12).fillCircle(x + 8, y - 52, 12).fillCircle(x + 66, y - 34, 12);
       break;
+    case 'arrow-out':
+      g.fillStyle(white, 1).fillRect(x - 80, y - 36, 100, 18).fillTriangle(x + 18, y - 52, x + 18, y - 2, x + 50, y - 27);
+      g.fillStyle(yellow, 1).fillRect(x + 54, y - 2, 18, 56).fillTriangle(x + 38, y, x + 88, y, x + 63, y - 34);
+      g.fillStyle(dark, 1).fillRect(x - 40, y + 6, 18, 36).fillRect(x - 40, y + 24, 62, 18);
+      g.fillTriangle(x - 56, y + 12, x - 6, y + 12, x - 31, y - 14);
+      break;
   }
 }
