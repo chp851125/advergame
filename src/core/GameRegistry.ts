@@ -1,4 +1,5 @@
 import { TIERS as HOLE_TIERS } from '../games/blackhole/levels';
+import { TIERS as TOWER_TIERS } from '../games/number-tower/levels';
 import { MODES as PARKING_MODES, TIERS as PARKING_TIERS } from '../games/parking-jam/levels';
 import { TIERS as PIN_TIERS } from '../games/pin-pull/levels';
 import { TIERS as PIPE_TIERS } from '../games/pipe-connect/levels';
@@ -45,7 +46,11 @@ export const GAMES: GameDef[] = [
     status: 'ready',
     levelSelect: { playKey: 'pipe-connect-play', groups: PIPE_TIERS },
   },
-  def('number-tower', '數字攻塔', '挑對順序越打越強', 0x845ef7, 'generated'),
+  {
+    ...def('number-tower', '數字攻塔', '挑對順序越打越強', 0x845ef7, 'generated'),
+    status: 'ready',
+    levelSelect: { playKey: 'number-tower-play', groups: TOWER_TIERS },
+  },
   {
     ...def('blackhole', '黑洞吞噬', '限時吞光指定目標', 0x5c5fc9, 'handmade'),
     status: 'ready',
