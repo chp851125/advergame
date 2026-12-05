@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { BaseGameScene, TOP_BAR_HEIGHT } from '../../core/BaseGameScene';
+import { BaseGameScene, HUD_TEXT_X, TOP_BAR_HEIGHT } from '../../core/BaseGameScene';
 import { GAME_HEIGHT, GAME_WIDTH, Palette, mixColor } from '../../core/Palette';
 import { getDifficulty } from '../../core/mode';
 import { makeRng } from '../../core/rng';
@@ -8,6 +8,7 @@ import { ROWS_PER_WAVE, RULES, type Rules, applyOpt, bestFinal, generateBlock, s
 import { GATE_COLOR, type OptionView, type Row, createBossRow, createOptionRow, destroyRow, gateLabel } from './rows';
 import { Squad, formatCount } from './Squad';
 import { ensureCrowdTextures } from './textures';
+import { playSound } from '../../core/audio';
 
 const CROWD_Y = 1000;
 const MIN_X = 60;
@@ -190,6 +191,7 @@ export class CrowdGatesScene extends BaseGameScene {
     const color = GATE_COLOR[gate.op];
     this.particles(this.crowd.root.x, CROWD_Y - 40, 'spark', 12, [color, mixColor(color, Palette.white, 0.5)], 420);
     this.floatText(gateLabel(gate), this.count >= before ? color : Palette.danger);
+    playSound(this.count >= before ? 'coin' : 'bump');
     this.tweens.add({ targets: option.box, alpha: 0, scale: 1.25, duration: 180 });
   }
 
@@ -199,6 +201,7 @@ export class CrowdGatesScene extends BaseGameScene {
     const x = this.crowd.root.x;
     const dx = (x - option.box.x) * 0.7;
     this.floatText(`−${formatCount(option.opt.n)}`, Palette.danger);
+    playSound('hit');
     this.tweens.add({ targets: this.crowd.body, y: -35, duration: 125, yoyo: true });
     this.tweens.add({
       targets: squad.root,
@@ -222,6 +225,7 @@ export class CrowdGatesScene extends BaseGameScene {
     this.tweens.add({ targets: boss.image, angle: { from: -7, to: 7 }, duration: 80, yoyo: true, repeat: 2 });
     for (const delay of [60, 220, 380]) {
       this.time.delayedCall(delay, () => {
+        playSound('hit');
         const x = this.crowd.root.x + Phaser.Math.Between(-70, 70);
         this.particles(x, CROWD_Y - 60, 'spark', 10, [0xffffff, 0xced4da, 0xadb5bd], 260);
         this.particles(x, CROWD_Y - 70, 'star', 4, [0xffffff], 420);
@@ -244,6 +248,7 @@ export class CrowdGatesScene extends BaseGameScene {
 
   private nextWave(): void {
     this.wave++;
+    playSound('level');
     this.passed = 0;
     this.fighting = false;
     this.refreshHud();
@@ -332,7 +337,7 @@ export class CrowdGatesScene extends BaseGameScene {
     // 讓頂部列的白字在天空上仍清楚
     this.add.graphics().setDepth(499)
       .fillStyle(Palette.shadow, 0.45)
-      .fillRoundedRect(GAME_WIDTH / 2 - 135, TOP_BAR_HEIGHT / 2 - 32, 270, 64, 32);
+      .fillRoundedRect(HUD_TEXT_X - 122, TOP_BAR_HEIGHT / 2 - 32, 244, 64, 32);
   }
 
   /** DEV：每波都走最佳路徑模擬 30 波，確認產生器不會出無解區塊 */

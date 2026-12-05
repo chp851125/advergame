@@ -5,6 +5,7 @@ import { GAME_HEIGHT, GAME_WIDTH, Palette, mixColor, shade } from '../../core/Pa
 import { TAP_SLOP, addText } from '../../core/ui';
 import { TIERS, generateLevel, isComplete, isSolved, pourAmount } from './levels';
 import { type TubeView, TUBE_H, TUBE_W, createTube, drawLiquid, liquidTop } from './tube';
+import { playSound } from '../../core/audio';
 
 const COLORS = [
   0xef476f, 0xff9f1c, 0xffd23f, 0x7bd33a, 0x118f4d, 0x2ec4b6,
@@ -246,7 +247,10 @@ export class WaterSortScene extends BaseGameScene {
     };
     if (this.selected >= 0) move(this.selected, false);
     this.selected = i;
-    if (i >= 0) move(i, true);
+    if (i >= 0) {
+      playSound('pop');
+      move(i, true);
+    }
   }
 
   private pour(from: number, to: number): void {
@@ -287,6 +291,7 @@ export class WaterSortScene extends BaseGameScene {
       duration: MOVE_MS,
       ease: 'Sine.easeOut',
       onComplete: () => {
+        playSound('pour');
         this.tweens.addCounter({
           from: 0,
           to: 1,
@@ -346,6 +351,7 @@ export class WaterSortScene extends BaseGameScene {
   }
 
   private celebrate(i: number): void {
+    playSound('success');
     const view = this.views[i];
     burst(this, view.homeX, view.homeY, 'spark');
     this.tweens.add({ targets: view.root, scale: 1.1, duration: 130, yoyo: true, ease: 'Sine.easeOut' });

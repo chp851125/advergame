@@ -3,7 +3,9 @@ import { fillRoundedGradient } from '../core/art';
 import { GAMES, type GameDef } from '../core/GameRegistry';
 import { GAME_HEIGHT, GAME_WIDTH, Palette, shade } from '../core/Palette';
 import { setupScroll } from '../core/scroll';
+import { createSoundToggle } from '../core/soundButtons';
 import { addText, drawGradientBg } from '../core/ui';
+import { playSound } from '../core/audio';
 
 const CARD_W = 320;
 const CARD_H = 270;
@@ -27,6 +29,8 @@ export class LobbyScene extends Phaser.Scene {
     const title = addText(this, GAME_WIDTH / 2, 80, '那些廣告遊戲', 64);
     title.setShadow(0, 6, 'rgba(0,0,0,0.35)', 4);
     this.content.add(title);
+    createSoundToggle(this, 85, 80, 130, 60, 'music', this.content);
+    createSoundToggle(this, GAME_WIDTH - 85, 80, 130, 60, 'sfx', this.content);
 
     const left = (GAME_WIDTH - CARD_W * 2 - GAP) / 2;
     GAMES.forEach((def, i) => {
@@ -78,6 +82,7 @@ export class LobbyScene extends Phaser.Scene {
       const tapped = pressed && !this.isScrolling();
       release();
       if (!tapped) return;
+      playSound('click');
       if (def.status !== 'ready') this.scene.start('PlaceholderScene', { id: def.id });
       else if (def.levelSelect) this.scene.start('LevelSelectScene', { id: def.id });
       else if (def.difficulties.length > 0) this.scene.start('DifficultyScene', { id: def.id });

@@ -6,6 +6,7 @@ import { addText } from '../../core/ui';
 import {
   type Arrow, type ArrowLevel, LIVES, TIERS, TUTORIAL_COUNT, blocker, cellAt, generateLevel, ray,
 } from './levels';
+import { playSound } from '../../core/audio';
 
 const COLORS = [0x4f8cff, 0xff5d8f, 0x20a4a0, 0x845ef7, 0xf08c00, 0x37a85a];
 const BOARD = { x: 40, y: 300, w: 640, h: 900 };
@@ -163,6 +164,7 @@ export class ArrowOutScene extends BaseGameScene {
   private slide(index: number): void {
     const arrow = this.level.arrows[index];
     this.removed[index] = true;
+    playSound('slide');
     this.refreshStatus();
     this.animate(arrow, this.views[index], COLORS[index % COLORS.length]);
     if (this.removed.every(Boolean)) {
@@ -198,6 +200,7 @@ export class ArrowOutScene extends BaseGameScene {
     const view = this.views[index];
     if (this.tweens.isTweening(view)) return;
     const { dir } = this.level.arrows[index];
+    playSound('bump');
     this.tweens.add({ targets: view, x: dir.x * 12, y: dir.y * 12, duration: 70, yoyo: true, repeat: 1 });
     const other = this.level.arrows[hit];
     const flash = this.add.graphics().setDepth(15);

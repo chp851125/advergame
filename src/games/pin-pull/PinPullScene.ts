@@ -7,6 +7,7 @@ import { createPiece, createPin, drawLiquids, drawWalls, isLiquid } from './art'
 import { FLOOR_Y } from './layout';
 import { LEVELS, TIERS, hintFor } from './levels';
 import { HERO_R, HERO_Y, type Kind, type MatterLib, type Piece, type Pin, Sim } from './sim';
+import { playSound } from '../../core/audio';
 
 const FRAME_MS = 1000 / 60;
 const TAP_RADIUS = 34;
@@ -113,6 +114,7 @@ export class PinPullScene extends BaseGameScene {
   }
 
   private slideOut(pin: Pin): void {
+    playSound('pin');
     const view = this.pinViews.get(pin.id);
     if (!view) return;
     const length = Math.hypot(pin.x2 - pin.x1, pin.y2 - pin.y1);
@@ -139,6 +141,7 @@ export class PinPullScene extends BaseGameScene {
     this.syncViews();
     if (this.sim.collected !== this.shown) {
       this.shown = this.sim.collected;
+      playSound('coin');
       this.refreshBar();
       this.tweens.add({ targets: this.hero, scale: { from: 0.85, to: HERO_R / 44 }, duration: 160 });
     }

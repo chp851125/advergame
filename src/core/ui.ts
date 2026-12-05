@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { GAME_HEIGHT, GAME_WIDTH, Palette, mixColor, shade, toCss } from './Palette';
 import { burst, drawBlobHero, fillRoundedGradient } from './art';
+import { playSound } from './audio';
 
 export const FONT = '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
 
@@ -100,6 +101,7 @@ export function createButton(
     if (!pressed) return;
     pressed = false;
     scaleTo(1);
+    playSound('click');
     onClick();
   });
   return button;

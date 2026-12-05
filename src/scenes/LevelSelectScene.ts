@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { playSound } from '../core/audio';
 import { fillRoundedGradient } from '../core/art';
 import { GAMES, type GameDef } from '../core/GameRegistry';
 import { GAME_WIDTH, Palette, shade } from '../core/Palette';
@@ -80,7 +81,9 @@ export class LevelSelectScene extends Phaser.Scene {
     card.on('pointerup', () => {
       const tapped = pressed;
       release();
-      if (tapped) this.scene.start('LevelGridScene', { id: this.gameId, groupId: group.id });
+      if (!tapped) return;
+      playSound('click');
+      this.scene.start('LevelGridScene', { id: this.gameId, groupId: group.id });
     });
     return card;
   }

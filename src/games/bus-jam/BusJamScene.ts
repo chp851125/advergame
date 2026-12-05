@@ -7,6 +7,7 @@ import {
   type BusLevel, type Event, SEATS, type State, TIERS, TUTORIAL_COUNT, WALL, accessible, canTake, cloneState,
   generateLevel, initialState, isStuck, isWon, pathOut, take,
 } from './levels';
+import { playSound } from '../../core/audio';
 
 const COLORS = [0xff5a5a, 0x4f8cff, 0xffd43b, 0x3ecf8e, 0xb16cea, 0xff922b];
 const BUS = { x: 280, y: 300, w: 320, h: 130 };
@@ -189,10 +190,12 @@ export class BusJamScene extends BaseGameScene {
     if (this.state.grid[index] < 0) return;
     const path = pathOut(this.level, this.state.grid, index);
     if (!path) {
+      playSound('bump');
       this.say('被擋住了，走不到公車站');
       return;
     }
     if (!canTake(this.level, this.state, index)) {
+      playSound('bump');
       this.say('候車區滿了，只能點目前公車的顏色');
       this.cameras.main.shake(120, 0.005);
       return;
@@ -205,6 +208,7 @@ export class BusJamScene extends BaseGameScene {
     this.history.push(cloneState(this.state));
     const before = this.state.bus;
     const events = take(this.level, this.state, index);
+    playSound('pop');
     this.say('');
     this.redraw();
     this.walk(color, path, this.target(events[0]));
@@ -239,6 +243,7 @@ export class BusJamScene extends BaseGameScene {
   }
 
   private depart(index: number): void {
+    this.time.delayedCall(FLY_MS, () => playSound('horn'));
     const bus = this.drawBus(BUS.x, BUS.y, this.level.buses[index], SEATS).setDepth(250);
     this.tweens.add({ targets: bus, x: -BUS.w, delay: FLY_MS, duration: 380, ease: 'Back.easeIn',
       onComplete: () => bus.destroy() });

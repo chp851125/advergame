@@ -9,6 +9,7 @@ import {
   CLASSIC, EXIT_ROW, GONE, type Layout, SIZE, TIERS,
   driveTarget, generateLevel, slideRange, startPositions,
 } from './levels';
+import { playSound } from '../../core/audio';
 
 const BOARD = SIZE * CELL;
 const LEFT = (GAME_WIDTH - BOARD) / 2;
@@ -208,6 +209,7 @@ export class ParkingJamScene extends BaseGameScene {
 
   /** 動不了時往該方向頂一下 */
   private bump(i: number, dir: number): void {
+    playSound('bump');
     this.place(i);
     const view = this.views[i];
     const axis = this.cars[i].horizontal ? 'x' : 'y';
@@ -229,6 +231,7 @@ export class ParkingJamScene extends BaseGameScene {
     const view = this.views[i];
     const leaving = to === GONE;
     const dir = this.classic ? car.dir : 1;
+    playSound(leaving ? 'slide' : 'pop');
     // 離場車開到場外遠處並淡出
     const goal = leaving ? (dir > 0 ? SIZE + 1.5 : -car.len - 1.5) : to;
     const { x, y } = this.center(i, goal);
