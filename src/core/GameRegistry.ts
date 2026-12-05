@@ -2,6 +2,7 @@ import { TIERS as HOLE_TIERS } from '../games/blackhole/levels';
 import { TIERS as SHIELD_TIERS } from '../games/draw-shield/levels';
 import { TIERS as TOWER_TIERS } from '../games/number-tower/levels';
 import { TIERS as ARROW_TIERS } from '../games/arrow-out/levels';
+import { TIERS as BUS_TIERS } from '../games/bus-jam/levels';
 import { MODES as PARKING_MODES, TIERS as PARKING_TIERS } from '../games/parking-jam/levels';
 import { TIERS as PIN_TIERS } from '../games/pin-pull/levels';
 import { TIERS as PIPE_TIERS } from '../games/pipe-connect/levels';
@@ -84,5 +85,10 @@ export const GAMES: GameDef[] = [
     ...def('arrow-out', '箭頭解謎', '看清去路再點', 0x3b6fd4, 'generated'),
     status: 'ready',
     levelSelect: { playKey: 'arrow-out-play', groups: ARROW_TIERS },
+  },
+  {
+    ...def('bus-jam', '公車載客', '排好順序再上車', 0xe8830c, 'generated'),
+    status: 'ready',
+    levelSelect: { playKey: 'bus-jam-play', groups: BUS_TIERS },
   },
 ];

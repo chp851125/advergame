@@ -169,5 +169,15 @@ function drawIcon(g: Phaser.GameObjects.Graphics, id: string, x: number, y: numb
       g.fillStyle(dark, 1).fillRect(x - 40, y + 6, 18, 36).fillRect(x - 40, y + 24, 62, 18);
       g.fillTriangle(x - 56, y + 12, x - 6, y + 12, x - 31, y - 14);
       break;
+    case 'bus-jam':
+      g.fillStyle(white, 1).fillRoundedRect(x - 78, y - 50, 156, 78, 18);
+      [0xff6b6b, yellow, 0x69db7c].forEach((c, i) => {
+        g.fillStyle(dark, 0.45).fillRoundedRect(x - 64 + i * 46, y - 38, 36, 38, 8);
+        g.fillStyle(c, 1).fillCircle(x - 46 + i * 46, y - 14, 13);
+      });
+      g.fillStyle(Palette.shadow, 1).fillCircle(x - 44, y + 32, 16).fillCircle(x + 44, y + 32, 16);
+      g.fillStyle(0xff6b6b, 1).fillCircle(x - 20, y + 52, 9);
+      g.fillStyle(yellow, 1).fillCircle(x + 8, y + 52, 9);
+      break;
   }
 }
