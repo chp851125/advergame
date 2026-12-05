@@ -1,5 +1,6 @@
 import { TIERS as HOLE_TIERS } from '../games/blackhole/levels';
 import { MODES as PARKING_MODES, TIERS as PARKING_TIERS } from '../games/parking-jam/levels';
+import { TIERS as PIN_TIERS } from '../games/pin-pull/levels';
 import { TIERS as PIPE_TIERS } from '../games/pipe-connect/levels';
 import { TIERS } from '../games/water-sort/levels';
 import { type Difficulty, THREE_LEVELS } from './mode';
@@ -50,7 +51,11 @@ export const GAMES: GameDef[] = [
     status: 'ready',
     levelSelect: { playKey: 'blackhole-play', groups: HOLE_TIERS },
   },
-  def('pin-pull', '拔針救人', '拔對順序才能脫困', 0xf06595, 'handmade'),
+  {
+    ...def('pin-pull', '拔針救人', '拔對順序才能脫困', 0xf06595, 'handmade'),
+    status: 'ready',
+    levelSelect: { playKey: 'pin-pull-play', groups: PIN_TIERS },
+  },
   def('screw-puzzle', '螺絲拆解', '拆螺絲讓木板落下', 0xc98a4b, 'handmade'),
   def('draw-shield', '畫線保護', '一筆畫出你的防線', 0xf76757, 'handmade'),
 ];
