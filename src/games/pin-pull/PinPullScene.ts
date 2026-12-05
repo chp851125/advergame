@@ -3,9 +3,10 @@ import { BaseGameScene } from '../../core/BaseGameScene';
 import { burst, drawBlobHero } from '../../core/art';
 import { GAME_WIDTH, Palette } from '../../core/Palette';
 import { addText } from '../../core/ui';
-import { createPiece, createPin, drawWalls } from './art';
-import { LEVELS, type LevelDef, type PinId, TIERS } from './levels';
-import { HERO_R, type Kind, type MatterLib, type Piece, type Pin, Sim, heroStart, wallsOf } from './sim';
+import { createPiece, createPin, drawLiquids, drawWalls, isLiquid } from './art';
+import { FLOOR_Y } from './layout';
+import { LEVELS, TIERS, hintFor } from './levels';
+import { HERO_R, HERO_Y, type Kind, type MatterLib, type Piece, type Pin, Sim } from './sim';
 
 const FRAME_MS = 1000 / 60;
 const TAP_RADIUS = 34;
@@ -19,7 +20,8 @@ type View = ReturnType<typeof createPiece>;
 export class PinPullScene extends BaseGameScene {
   private sim!: Sim;
   private views = new Map<Piece, { view: View; kind: Kind }>();
-  private pinViews = new Map<PinId, Phaser.GameObjects.Container>();
+  private pinViews = new Map<string, Phaser.GameObjects.Container>();
+  private liquids!: Phaser.GameObjects.Graphics;
   private message!: Phaser.GameObjects.Text;
   private bar!: Phaser.GameObjects.Graphics;
   private barText!: Phaser.GameObjects.Text;
@@ -55,6 +57,7 @@ export class PinPullScene extends BaseGameScene {
   protected buildLevel(index: number): void {
     const offset = TIERS.slice(0, this.tierIndex).reduce((sum, t) => sum + t.count, 0);
     const def = LEVELS[offset + index];
+    const hint = hintFor(def, offset + index);
     const matter = (Phaser.Physics.Matter as unknown as { Matter: MatterLib }).Matter;
     this.sim = new Sim(matter, def);
     this.views = new Map();
@@ -62,8 +65,9 @@ export class PinPullScene extends BaseGameScene {
     this.accumulator = 0;
     this.shown = 0;
     this.done = false;
-    this.message = addText(this, GAME_WIDTH / 2, 205, def.hint, 28);
-    this.createRoom(def);
+    this.message = addText(this, GAME_WIDTH / 2, 205, hint, 28);
+    this.createRoom();
+    this.liquids = this.add.graphics().setDepth(7);
     for (const pin of this.sim.pins) this.pinViews.set(pin.id, createPin(this, pin).setDepth(20));
     this.bar = this.add.graphics();
     this.barText = addText(this, GAME_WIDTH / 2, BAR_Y - 34, '', 28);
@@ -72,22 +76,18 @@ export class PinPullScene extends BaseGameScene {
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => this.tap(p.x, p.y));
   }
 
-  private createRoom(def: LevelDef): void {
+  private createRoom(): void {
+    const { areas, walls, heroX, pit } = this.sim.layout;
     const back = this.add.graphics();
     back.fillStyle(Palette.shadow, 0.35);
-    back.fillRect(130, 270, 200, 370).fillRect(390, 270, 200, 370);
-    back.fillPoints([[130, 640], [590, 640], [465, 780], [465, 880], [255, 880], [255, 780]]
-      .map(([x, y]) => new Phaser.Math.Vector2(x, y)), true);
-    if (def.floor === 'open') back.fillRect(255, 880, 210, 270);
-    else {
-      back.fillPoints([[255, 880], [465, 880], [570, 1000], [570, 1150], [150, 1150], [150, 1000]]
-        .map(([x, y]) => new Phaser.Math.Vector2(x, y)), true);
-      back.fillStyle(0x2a1f1a, 0.8).fillRect(369, 1060, 192, 81);
-      addText(this, 465, 1105, '廢料坑', 28).setAlpha(0.6);
+    for (const area of areas) back.fillPoints(area.map(([x, y]) => new Phaser.Math.Vector2(x, y)), true);
+    if (pit) {
+      const x = pit === 'right' ? 465 : 255;
+      back.fillStyle(0x2a1f1a, 0.8).fillRect(x - 96, 1060, 192, FLOOR_Y - 1069);
+      addText(this, x, 1105, '廢料坑', 28).setAlpha(0.6);
     }
-    drawWalls(this.add.graphics().setDepth(10), wallsOf(def));
-    const at = heroStart(def);
-    this.hero = drawBlobHero(this, at.x, at.y, Palette.accent, HERO_R / 44).setDepth(5);
+    drawWalls(this.add.graphics().setDepth(10), walls);
+    this.hero = drawBlobHero(this, heroX, HERO_Y, Palette.accent, HERO_R / 44).setDepth(5);
   }
 
   private tap(x: number, y: number): void {
@@ -127,7 +127,8 @@ export class PinPullScene extends BaseGameScene {
     });
   }
 
-  update(_time: number, delta: number): void {
+  update(time: number, delta: number): void {
+    drawLiquids(this.liquids, this.sim.pieces, time);
     if (this.done || this.sim.status !== 'moving') return;
     // 固定步長，畫面更新率不同結果也一致
     this.accumulator = Math.min(this.accumulator + delta, FRAME_MS * 4);
@@ -171,6 +172,7 @@ export class PinPullScene extends BaseGameScene {
       this.views.delete(piece);
     }
     for (const piece of this.sim.pieces) {
+      if (isLiquid(piece.kind)) continue;
       let entry = this.views.get(piece);
       if (!entry) {
         entry = { view: createPiece(this, piece.kind, piece.r), kind: piece.kind };
