@@ -1,4 +1,5 @@
 import { TIERS as HOLE_TIERS } from '../games/blackhole/levels';
+import { TIERS as SHIELD_TIERS } from '../games/draw-shield/levels';
 import { TIERS as TOWER_TIERS } from '../games/number-tower/levels';
 import { MODES as PARKING_MODES, TIERS as PARKING_TIERS } from '../games/parking-jam/levels';
 import { TIERS as PIN_TIERS } from '../games/pin-pull/levels';
@@ -73,5 +74,9 @@ export const GAMES: GameDef[] = [
     status: 'ready',
     levelSelect: { playKey: 'screw-box-play', groups: BOX_TIERS },
   },
-  def('draw-shield', '畫線保護', '一筆畫出你的防線', 0xf76757, 'handmade'),
+  {
+    ...def('draw-shield', '畫線保護', '一筆畫出你的防線', 0xf76757, 'generated'),
+    status: 'ready',
+    levelSelect: { playKey: 'draw-shield-play', groups: SHIELD_TIERS },
+  },
 ];
