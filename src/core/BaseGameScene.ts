@@ -3,7 +3,7 @@ import { GAMES, type GameDef } from './GameRegistry';
 import { GAME_WIDTH, Palette, shade } from './Palette';
 import { openDialog } from './dialog';
 import { markCleared, setLastPlayed } from './progress';
-import { addText, createButton, drawGradientBg, showResultPanel } from './ui';
+import { addText, createButton, drawGradientBg, enableTapRipple, showResultPanel } from './ui';
 import { createVariantButton } from './variantButton';
 
 export const TOP_BAR_HEIGHT = 120;
@@ -40,6 +40,7 @@ export abstract class BaseGameScene extends Phaser.Scene {
     if (!this.isEndless()) setLastPlayed(this.gameDef.id, this.groupId, this.levelIndex);
     drawGradientBg(this, shade(this.gameDef.color, -0.35), Palette.bgBottom);
     this.createTopBar();
+    enableTapRipple(this);
     this.buildLevel(this.levelIndex);
     this.refreshUndoButton();
   }
@@ -55,15 +56,26 @@ export abstract class BaseGameScene extends Phaser.Scene {
     createVariantButton(this, GAME_WIDTH - 110, TOP_BAR_HEIGHT + 48, this.gameDef, () => this.restartLevel())
       ?.setDepth(500);
     if (this.supportsPause()) {
-      createButton(this, GAME_WIDTH - 110, TOP_BAR_HEIGHT + 48, 180, 64, '暫停', () => this.pauseGame(), Palette.accent)
+      createButton(this, GAME_WIDTH - 110, TOP_BAR_HEIGHT + 48, 180, 64, '暫停', () => this.openMenu(), Palette.accent)
         .setDepth(500);
     }
   }
 
-  private pauseGame(): void {
+  /** 遊戲選單：暫停鈕與 ESC 鍵共用；結果面板出現後不再開啟 */
+  openMenu(): void {
     if (this.finished) return;
-    openDialog(this, { title: '已暫停', detail: '回大廳會結束這一局', cancelLabel: '繼續玩', confirmLabel: '回大廳' },
-      () => this.goLobby());
+    const extras = [{ label: '重新開始', color: Palette.secondary as number, onClick: () => this.restartLevel() }];
+    const back = this.backScene();
+    if (back.key !== 'LobbyScene') {
+      extras.push({ label: `回${back.label}`, color: Palette.primary, onClick: () => this.goBack() });
+    }
+    openDialog(this, {
+      title: this.supportsPause() ? '已暫停' : '選單',
+      detail: '離開或重新開始會結束這一局',
+      cancelLabel: '繼續玩',
+      confirmLabel: '回大廳',
+      extras,
+    }, () => this.goLobby());
   }
 
   /** 即時進行的遊戲提供暫停鈕 */

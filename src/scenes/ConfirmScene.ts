@@ -8,6 +8,8 @@ export interface ConfirmData {
   cancelLabel: string;
   /** 省略時只顯示取消鈕 */
   confirmLabel?: string;
+  /** 夾在取消與確認之間的額外選項 */
+  extras?: { label: string; color: number; onClick: () => void }[];
   onCancel: () => void;
   onConfirm?: () => void;
 }
@@ -25,19 +27,20 @@ export class ConfirmScene extends Phaser.Scene {
   }
 
   create(): void {
-    const { title, detail, cancelLabel, confirmLabel, onCancel, onConfirm } = this.options;
+    const { title, detail, cancelLabel, confirmLabel, extras = [], onCancel, onConfirm } = this.options;
+    const buttons = [{ label: cancelLabel, color: Palette.success as number, onClick: onCancel }, ...extras];
+    if (confirmLabel && onConfirm) buttons.push({ label: confirmLabel, color: Palette.danger, onClick: onConfirm });
     const cx = GAME_WIDTH / 2;
     const cy = GAME_HEIGHT / 2;
     this.add.rectangle(cx, cy, GAME_WIDTH, GAME_HEIGHT, Palette.shadow, 0.65).setInteractive();
     const w = 560;
-    const h = confirmLabel ? 480 : 370;
+    const h = 260 + buttons.length * 110;
     const top = cy - h / 2;
     const g = this.add.graphics();
     g.fillStyle(Palette.shadow, 0.35).fillRoundedRect(cx - w / 2, top + 12, w, h, 40);
     g.fillStyle(Palette.panel, 1).fillRoundedRect(cx - w / 2, top, w, h, 40);
     addText(this, cx, top + 80, title, 44, Palette.ink);
     addText(this, cx, top + 155, detail, 28, Palette.ink).setAlpha(0.75);
-    createButton(this, cx, top + 265, 360, 84, cancelLabel, onCancel, Palette.success);
-    if (confirmLabel && onConfirm) createButton(this, cx, top + 380, 360, 84, confirmLabel, onConfirm, Palette.danger);
+    buttons.forEach((b, i) => createButton(this, cx, top + 265 + i * 112, 360, 84, b.label, b.onClick, b.color));
   }
 }

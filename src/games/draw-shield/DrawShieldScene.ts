@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { BaseGameScene } from '../../core/BaseGameScene';
 import { burst } from '../../core/art';
-import { GAME_WIDTH, Palette } from '../../core/Palette';
+import { Palette } from '../../core/Palette';
 import { addText } from '../../core/ui';
 import { createBee, createDog, createRock, drawArena, drawHive, drawStroke } from './art';
 import { LEVELS, type LevelDef, TIERS, hintFor } from './levels';
@@ -12,6 +12,7 @@ const RESULT_DELAY_MS = 550;
 const BAR_W = 460;
 const BAR_X = 170;
 const BAR_Y = 1235;
+const INFO_X = 260;
 
 export class DrawShieldScene extends BaseGameScene {
   private def!: LevelDef;
@@ -70,8 +71,10 @@ export class DrawShieldScene extends BaseGameScene {
     this.dogs = this.def.dogs.map(([x, y]) => createDog(this, x, y).setDepth(5));
     this.rocks = (this.def.rocks ?? []).map(([x, y, r]) => createRock(this, x, y, r).setDepth(6));
     this.stroke = this.add.graphics().setDepth(8);
-    this.clock = addText(this, GAME_WIDTH / 2 - 40, 168, `撐住 ${(SURVIVE_FRAMES / 60).toFixed(1)} 秒`, 34);
-    this.message = addText(this, GAME_WIDTH / 2, 226, hintFor(this.def, offset + index), 28, Palette.ink).setDepth(30);
+    // 場地從 y=216 開始，資訊框需整個在它上方，且不碰到右側暫停鈕
+    this.add.graphics().fillStyle(Palette.shadow, 0.35).fillRoundedRect(20, 119, 480, 90, 24);
+    this.clock = addText(this, INFO_X, 146, `撐住 ${(SURVIVE_FRAMES / 60).toFixed(1)} 秒`, 32);
+    this.message = addText(this, INFO_X, 187, hintFor(this.def, offset + index), 24);
 
     this.add.graphics().setDepth(29).fillStyle(Palette.shadow, 0.65).fillRoundedRect(40, BAR_Y - 28, 640, 56, 28);
     addText(this, 105, BAR_Y, '墨水', 28).setDepth(31);
@@ -152,7 +155,7 @@ export class DrawShieldScene extends BaseGameScene {
       }
       this.time.delayedCall(RESULT_DELAY_MS, () => this.win());
     } else {
-      this.message.setText(sim.reason).setColor('#d6336c');
+      this.message.setText(sim.reason).setColor('#ffa8a8');
       for (const dog of this.dogs) this.tweens.add({ targets: dog, angle: 25, duration: 70, yoyo: true, repeat: 3 });
       this.time.delayedCall(RESULT_DELAY_MS, () => this.lose());
     }

@@ -35,6 +35,8 @@
 - 共用繪圖與 UI 放 `src/core/`，不要在各遊戲重複實作
 - 純靜態，不得有任何伺服器端程式
 - crowd-gates 為無盡模式：無關卡、無過關，玩到死為止，成績為波數；每波 10 列加 1 個 BOSS，打倒後走一小段空路接下一波
+- 遊戲中按 ESC（`src/core/escKey.ts`）叫出選單：繼續玩、重新開始、回選關、回大廳，與暫停鈕共用；再按一次關閉
+- 可捲動的頁面用 `src/core/scroll.ts`（拖曳、慣性、滾輪）
 - 即時進行的遊戲要有「暫停」鈕（BaseGameScene `supportsPause()`），確認／暫停視窗統一用 `src/core/dialog.ts`
 - blackhole 仿廣告常見的 All in Hole：關卡制，分簡單/中等/困難各 30 關（9 個手工關在 `levels.ts`，其餘由 `generate.ts` 依 `seeds.ts` 產生；改產生器、版面或規則後需重新搜尋，規則在 `sim.ts`）；按住時黑洞就在指標位置，移動途中掃過的東西一樣吞下，倒數內吞完指定目標即過關，吞東西升級變大，吞到炸彈或時間到即失敗；「限時」開關可改為不限時間（預設開，切換即重開本關，只存記憶體，通關記錄不分）；炸彈牆缺口限制能鑽過的大小；第一次移動才開始倒數；有暫停鈕、無復原；用 `node tools/blackhole/run.mjs` 驗證有解，`node tools/blackhole/run.mjs search 秒數` 重新搜尋
 - 上一頁防呆（`src/core/backGuard.ts`）：遊戲中按上一頁先詢問是否回大廳，大廳按上一頁先詢問是否離開
@@ -87,4 +89,5 @@
 - [x] 步驟 5b：draw-shield（三難度各 30 關）
 - [x] 試玩修正：screw-puzzle 可直接拖曳螺絲、加拖曳提示
 - [x] 步驟 6a：number-tower（三難度各 30 關）
-- [ ] 步驟 6b：整體美術與手感調整
+- [x] 步驟 6b：整體美術與手感調整
+- [x] 試玩修正：draw-shield 上方文字不再壓到場地、ESC 叫出遊戲選單
