@@ -1,76 +1,40 @@
 /**
- * 手工關卡（不依賴 Phaser）。所有關卡共用同一座井：
- * 左右兩條直管匯入中央漏斗，底部是寶藏屋。
- * 直管插銷：a 左下　b 左上　c 右下　d 右上；x 是一開始就在井底的東西
- * split 關卡的井底另有兩根插銷：m（左，通往寶藏屋）　n（右，通往廢料坑）
+ * 關卡描述（不依賴 Phaser）。資料由 tools/pin-pull/search.ts 搜尋產生，
+ * 每一關都經過物理模擬確認有解。
  */
-export const TIERS = [
-  { id: 'easy', name: '簡單', count: 3, color: 0x3ecf8e },
-  { id: 'normal', name: '中等', count: 3, color: 0xffb22e },
-  { id: 'hard', name: '困難', count: 3, color: 0xff5a5a },
-];
+import { DATA } from './data';
 
-export type PinId = 'a' | 'b' | 'c' | 'd' | 'm' | 'n';
-export type SlotId = 'a' | 'b' | 'c' | 'd' | 'x';
-export type Content = 'gold' | 'water' | 'lava' | 'monster';
+export const TIERS = [
+  { id: 'easy', name: '簡單', count: 30, color: 0x3ecf8e },
+  { id: 'normal', name: '中等', count: 30, color: 0xffb22e },
+  { id: 'hard', name: '困難', count: 30, color: 0xff5a5a },
+];
 
 export interface LevelDef {
-  /** open：井底直通寶藏屋　split：寶藏屋與廢料坑 */
-  floor: 'open' | 'split';
-  pins: PinId[];
-  /** 各位置放的東西與數量（怪物固定一隻） */
-  slots: Partial<Record<SlotId, [Content, number]>>;
-  hint: string;
+  /** 上方直管：兩管、左寬兩管、三管 */
+  shape: 'two' | 'wide' | 'three';
+  /** 三管時左邊兩管先匯入上層水槽 */
+  merge?: boolean;
+  /** 整座井左右翻轉 */
+  mirror?: boolean;
+  /** 井底：直通寶藏屋、有閘門、寶藏屋在左／右（另一邊是廢料坑） */
+  floor: 'open' | 'gate' | 'houseL' | 'houseR';
+  /**
+   * 每根直管由下往上各層的內容，一層一根插銷。
+   * g20 寶藏 20 顆　w 水　l 岩漿　M 怪物　空字串 空層
+   */
+  tanks: string[][];
+  /** 上層水槽與底層一開始就有的東西 */
+  upper?: string;
+  basin?: string;
 }
 
-export const LEVELS: LevelDef[] = [
-  { floor: 'open', pins: ['a'], slots: { a: ['gold', 24] }, hint: '點插銷拔掉它，讓寶藏掉給主角' },
-  {
-    floor: 'open',
-    pins: ['a', 'c'],
-    slots: { a: ['gold', 24], c: ['lava', 18] },
-    hint: '岩漿碰到主角就完了',
-  },
-  {
-    floor: 'split',
-    pins: ['a', 'c', 'm', 'n'],
-    slots: { a: ['gold', 24], c: ['water', 18] },
-    hint: '右邊的洞是廢料坑，寶藏掉進去就沒了',
-  },
-  {
-    floor: 'split',
-    pins: ['a', 'c', 'm', 'n'],
-    slots: { a: ['gold', 24], c: ['water', 24], x: ['lava', 14] },
-    hint: '水能讓岩漿變成石頭',
-  },
-  {
-    floor: 'split',
-    pins: ['a', 'b', 'c', 'm', 'n'],
-    slots: { a: ['lava', 18], b: ['gold', 24], c: ['water', 24] },
-    hint: '寶藏壓在岩漿上面',
-  },
-  {
-    floor: 'split',
-    pins: ['a', 'c', 'm', 'n'],
-    slots: { c: ['gold', 24], x: ['lava', 14] },
-    hint: '沒有水，岩漿要往哪裡去？',
-  },
-  {
-    floor: 'split',
-    pins: ['c', 'd', 'm', 'n'],
-    slots: { x: ['monster', 1], c: ['lava', 16], d: ['gold', 24] },
-    hint: '怪物怕岩漿',
-  },
-  {
-    floor: 'split',
-    pins: ['a', 'b', 'c', 'd', 'm', 'n'],
-    slots: { a: ['lava', 16], b: ['gold', 24], c: ['water', 20], d: ['lava', 16] },
-    hint: '水只夠對付一份岩漿',
-  },
-  {
-    floor: 'split',
-    pins: ['a', 'b', 'c', 'd', 'm', 'n'],
-    slots: { a: ['lava', 16], b: ['gold', 24], c: ['monster', 1], d: ['water', 22] },
-    hint: '怪物、岩漿、水，誰先誰後？',
-  },
-];
+export const LEVELS: LevelDef[] = DATA;
+
+export function hintFor(def: LevelDef, index: number): string {
+  if (index === 0) return '點插銷拔掉它，七成寶藏進屋就過關';
+  const all = [...def.tanks.flat(), def.upper ?? '', def.basin ?? ''].map((c) => c[0]);
+  if (all.includes('M')) return '怪物怕岩漿，也會要你的命';
+  if (all.includes('w')) return '水能把岩漿變成石頭';
+  return '沒有水，岩漿要往哪裡去？';
+}

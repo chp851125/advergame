@@ -2,7 +2,8 @@
  * 拔針救人的物理規則（用 Phaser 內建的 Matter，但不依賴 Phaser 場景）。
  * 固定時間步長：同一關、同樣的拔針順序一定得到同樣結果。
  */
-import type { Content, LevelDef, PinId, SlotId } from './levels';
+import { BALL_R, FLOOR_Y, type Layout, type Line, PIN_T, WALL_T, buildLayout } from './layout';
+import type { LevelDef } from './levels';
 
 export type Kind = 'gold' | 'water' | 'lava' | 'rock' | 'monster';
 
@@ -18,24 +19,15 @@ export interface Piece {
   body: Body;
 }
 
-export interface Line {
-  x1: number;
-  y1: number;
-  x2: number;
-  y2: number;
-}
-
 export interface Pin extends Line {
-  id: PinId;
+  id: string;
   body: Body;
 }
 
 export type Status = 'idle' | 'moving' | 'win' | 'lose';
 
-export const BALL_R = 11;
-export const WALL_T = 18;
-export const PIN_T = 18;
 export const HERO_R = 30;
+export const HERO_Y = FLOOR_Y - WALL_T / 2 - HERO_R;
 /** 低於此高度即進入寶藏屋或廢料坑 */
 const ROOM_Y = 1060;
 const MONSTER_R = 36;
@@ -47,46 +39,7 @@ const CALM_FRAMES = 30;
 const CALM_SPEED = 0.45;
 const NEED_RATIO = 0.7;
 const SETTLE_FRAMES = 60;
-
-const line = (x1: number, y1: number, x2: number, y2: number): Line => ({ x1, y1, x2, y2 });
-
-/** 兩種井底共用的牆 */
-const SHAFT: Line[] = [
-  line(130, 270, 130, 640), line(590, 270, 590, 640),
-  line(330, 270, 330, 640), line(390, 270, 390, 640), line(330, 640, 390, 640), line(330, 270, 390, 270),
-  line(130, 640, 255, 780), line(590, 640, 465, 780),
-  line(255, 780, 255, 880), line(465, 780, 465, 880),
-];
-
-const FLOORS: Record<LevelDef['floor'], Line[]> = {
-  open: [line(255, 880, 255, 1150), line(465, 880, 465, 1150), line(255, 1150, 465, 1150)],
-  split: [
-    line(255, 880, 150, 1000), line(150, 1000, 150, 1150), line(150, 1150, 360, 1150),
-    line(465, 880, 570, 1000), line(570, 1000, 570, 1150), line(360, 1150, 570, 1150),
-    line(360, 960, 360, 1150),
-  ],
-};
-
-export const PIN_LINES: Record<PinId, Line> = {
-  a: line(122, 540, 336, 540),
-  b: line(122, 410, 336, 410),
-  c: line(598, 540, 384, 540),
-  d: line(598, 410, 384, 410),
-  m: line(244, 838, 362, 894),
-  n: line(476, 838, 358, 894),
-};
-
-const SLOT_CENTER: Record<SlotId, { x: number; floor: number }> = {
-  a: { x: 230, floor: 531 },
-  b: { x: 230, floor: 401 },
-  c: { x: 490, floor: 531 },
-  d: { x: 490, floor: 401 },
-  x: { x: 360, floor: 835 },
-};
-
-export const wallsOf = (def: LevelDef): Line[] => [...SHAFT, ...FLOORS[def.floor]];
-
-export const heroStart = (def: LevelDef) => ({ x: def.floor === 'open' ? 360 : 205, y: 1150 - WALL_T / 2 - HERO_R });
+const CONTENT: Record<string, Kind> = { g: 'gold', w: 'water', l: 'lava', M: 'monster' };
 
 // Matter 沒有隨 Phaser 匯出型別，這裡只描述用到的部分
 // eslint-disable-next-line
@@ -100,35 +53,32 @@ export class Sim {
   readonly need: number;
   readonly total: number;
   reason = '';
+  readonly layout: Layout;
   private readonly M: MatterLib;
-  private readonly split: boolean;
   private readonly engine: MatterLib;
   private frames = 0;
   private calm = 0;
 
   constructor(M: MatterLib, def: LevelDef) {
     this.M = M;
-    this.split = def.floor === 'split';
+    this.layout = buildLayout(def);
     this.engine = M.Engine.create({ positionIterations: 10, velocityIterations: 8 });
     this.engine.gravity.y = 1.5;
-    for (const l of wallsOf(def)) this.addSegment(l, WALL_T);
-    for (const id of def.pins) {
-      this.pins.push({ id, ...PIN_LINES[id], body: this.addSegment(PIN_LINES[id], PIN_T) });
-    }
+    for (const l of this.layout.walls) this.addSegment(l, WALL_T);
+    for (const pin of this.layout.pins) this.pins.push({ ...pin, body: this.addSegment(pin, PIN_T) });
     let total = 0;
-    for (const [slot, entry] of Object.entries(def.slots) as [SlotId, [Content, number]][]) {
-      const [content, count] = entry;
-      const { x, floor } = SLOT_CENTER[slot];
-      if (content === 'monster') {
-        this.addPiece('monster', x, floor - MONSTER_R - 2, MONSTER_R, 0.003);
+    for (const { content, x, floor, perRow } of this.layout.slots) {
+      const kind = CONTENT[content[0]];
+      if (kind === 'monster') {
+        this.addPiece(kind, x, floor - MONSTER_R - 2, MONSTER_R, 0.003);
         continue;
       }
-      if (content === 'gold') total += count;
-      const perRow = 7;
+      const count = Number(content.slice(1));
+      if (kind === 'gold') total += count;
       for (let i = 0; i < count; i++) {
         const row = Math.floor(i / perRow);
-        const dx = ((i % perRow) - (perRow - 1) / 2) * (BALL_R * 2 + 1) + (row % 2 ? 4 : -4);
-        this.addPiece(content, x + dx, floor - BALL_R - 1 - row * (BALL_R * 2), BALL_R, 0.001);
+        const dx = ((i % perRow) - (perRow - 1) / 2) * (BALL_R * 2 + 1) + (row % 2 ? 3 : -3);
+        this.addPiece(kind, x + dx, floor - BALL_R - 1 - row * (BALL_R * 2), BALL_R, 0.001);
       }
     }
     this.total = total;
@@ -173,7 +123,7 @@ export class Sim {
     return this.status === 'idle';
   }
 
-  pull(id: PinId): boolean {
+  pull(id: string): boolean {
     const index = this.pins.findIndex((p) => p.id === id);
     if (!this.canPull() || index < 0) return false;
     this.M.Composite.remove(this.engine.world, this.pins[index].body);
@@ -250,15 +200,17 @@ export class Sim {
     }
   }
 
+  private side(p: Piece): 'left' | 'right' {
+    return p.body.position.x < 360 ? 'left' : 'right';
+  }
+
   private inRoom(p: Piece): boolean {
-    const { x, y } = p.body.position;
-    return y > ROOM_Y && (!this.split || x < 360);
+    return p.body.position.y > ROOM_Y && this.side(p) !== this.layout.pit;
   }
 
   /** 掉進廢料坑的寶藏拿不回來 */
   private inPit(p: Piece): boolean {
-    const { x, y } = p.body.position;
-    return this.split && x > 360 && y > ROOM_Y;
+    return p.body.position.y > ROOM_Y && this.side(p) === this.layout.pit;
   }
 
   private judge(): boolean {
