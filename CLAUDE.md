@@ -5,7 +5,7 @@
 ## 技術
 - Vite + TypeScript（strict）+ Phaser 3（物理類用內建 Matter）
 - 設計解析度 720x1280（直式），Scale.FIT + CENTER_BOTH，手機與桌機皆置中顯示
-- 美術全部用程式繪製（Graphics / generateTexture），不使用圖檔
+- 美術全部用程式繪製（Graphics / generateTexture），不使用圖檔（網站 icon 為手寫的 `public/favicon.svg`）
 - 風格：明亮扁平手遊風，圓角、漸層、柔和陰影、粒子特效；角色以圓潤 Q 版為主，火柴人只是其中一種
 
 ## Git 流程（必須遵守）
@@ -91,3 +91,4 @@
 - [x] 步驟 6a：number-tower（三難度各 30 關）
 - [x] 步驟 6b：整體美術與手感調整
 - [x] 試玩修正：draw-shield 上方文字不再壓到場地、ESC 叫出遊戲選單
+- [x] 網站 icon
