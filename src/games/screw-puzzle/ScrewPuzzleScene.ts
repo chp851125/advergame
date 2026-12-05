@@ -9,6 +9,7 @@ import {
   PLATE_HALF, type PlateState, type PuzzleLevel, SCREW_R, type State, type Swing, TIERS, TUTORIAL_COUNT,
   cloneState, generateLevel, initialState, isOpen, isWon, move, moves,
 } from './levels';
+import { playSound } from '../../core/audio';
 
 const TAP_RADIUS = 42;
 const FLY_MS = 200;
@@ -223,6 +224,7 @@ export class ScrewPuzzleScene extends BaseGameScene {
     const to = this.holeAt(this.dragPoint(p));
     if (this.done || this.busy || to < 0 || to === press.hole || !isOpen(this.level, this.state, to)) {
       if (to >= 0 && to !== press.hole) {
+        playSound('bump');
         this.message.setText(this.state.filled[to] ? '這個孔已經有螺絲了' : '這個孔被木板擋住了');
       }
       this.cancelDrag();
@@ -243,6 +245,7 @@ export class ScrewPuzzleScene extends BaseGameScene {
     } else if (this.selected === undefined) {
       this.message.setText('先點一顆螺絲');
     } else if (!isOpen(this.level, this.state, hole)) {
+      playSound('bump');
       this.message.setText('這個孔被木板擋住了');
     } else {
       this.moveScrew(this.selected, hole);
@@ -259,6 +262,7 @@ export class ScrewPuzzleScene extends BaseGameScene {
   private moveScrew(from: number, to: number): void {
     const view = this.screws.get(from)!;
     this.select(undefined);
+    playSound('screw');
     view.setDepth(50);
     this.history.push(cloneState(this.state));
     const before = cloneState(this.state);
@@ -302,6 +306,7 @@ export class ScrewPuzzleScene extends BaseGameScene {
           const g = this.plates[i];
           if (!g) return;
           this.plates[i] = undefined;
+          playSound('drop');
           dropPlate(this, g, centroid(segs));
         });
       }

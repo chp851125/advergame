@@ -6,6 +6,7 @@ import { TAP_SLOP, addText } from '../../core/ui';
 import {
   type RopeLevel, type State, TIERS, TUTORIAL_COUNT, apply, crossings, generateLevel, isWon,
 } from './levels';
+import { playSound } from '../../core/audio';
 
 const COLORS = [0xff5a5a, 0x4f8cff, 0xffd43b, 0x3ecf8e, 0xb16cea, 0xff922b, 0xff8fc7];
 const CENTER = { x: GAME_WIDTH / 2, y: 750 };
@@ -177,6 +178,7 @@ export class RopeUntangleScene extends BaseGameScene {
     const end = this.movableEndAt(hole);
     if (end === undefined) return;
     if (this.level.pinned.includes(end)) {
+      playSound('bump');
       this.say('這個繩頭釘死了，拔不動');
       this.cameras.main.shake(100, 0.004);
       return;
@@ -240,6 +242,7 @@ export class RopeUntangleScene extends BaseGameScene {
     const result = apply(this.ends, { end, hole });
     this.ends = result.ends;
     this.left--;
+    playSound(result.freed.length > 0 ? 'success' : 'pop');
     this.select(undefined);
     this.redraw();
     result.freed.forEach((rope) => this.vanish(this.hole(moved[2 * rope]), this.hole(moved[2 * rope + 1]), COLORS[rope]));

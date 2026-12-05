@@ -3,10 +3,15 @@ import { GAMES, type GameDef } from './GameRegistry';
 import { GAME_WIDTH, Palette, shade } from './Palette';
 import { openDialog } from './dialog';
 import { markCleared, setLastPlayed } from './progress';
+import { createSoundButton } from './soundButtons';
 import { addText, createButton, drawGradientBg, enableTapRipple, showResultPanel } from './ui';
 import { createVariantButton } from './variantButton';
+import { playSound } from './audio';
 
 export const TOP_BAR_HEIGHT = 120;
+/** 頂部列中間文字略偏左，讓出右側的聲音鈕 */
+export const HUD_TEXT_X = 335;
+const SOUND_X = 486;
 
 export abstract class BaseGameScene extends Phaser.Scene {
   protected levelIndex = 0;
@@ -49,7 +54,8 @@ export abstract class BaseGameScene extends Phaser.Scene {
     const y = TOP_BAR_HEIGHT / 2;
     createButton(this, 110, y, 180, 68, this.backScene().label, () => this.goBack()).setDepth(500);
     const center = this.isEndless() ? this.getHudText() : this.getLevelText();
-    this.hudText = addText(this, GAME_WIDTH / 2, y, center, 32).setDepth(500);
+    this.hudText = addText(this, HUD_TEXT_X, y, center, 32).setDepth(500);
+    createSoundButton(this, SOUND_X, y, () => this.openSoundMenu()).setDepth(500);
     createButton(this, GAME_WIDTH - 110, y, 180, 68, '重新開始', () => this.restartLevel(), Palette.secondary)
       .setDepth(500);
     if (this.supportsUndo()) this.createUndoButton();
@@ -75,7 +81,12 @@ export abstract class BaseGameScene extends Phaser.Scene {
       cancelLabel: '繼續玩',
       confirmLabel: '回大廳',
       extras,
+      sound: true,
     }, () => this.goLobby());
+  }
+
+  private openSoundMenu(): void {
+    openDialog(this, { title: '聲音設定', detail: '重新整理網頁後會回到預設', cancelLabel: '完成', sound: true });
   }
 
   /** 即時進行的遊戲提供暫停鈕 */
@@ -112,6 +123,7 @@ export abstract class BaseGameScene extends Phaser.Scene {
   protected win(): void {
     if (this.finished) return;
     this.finished = true;
+    playSound('win');
     markCleared(this.gameDef.id, this.groupId, this.levelIndex);
     const isLast = this.levelIndex >= this.getTotalLevels() - 1;
     showResultPanel(
@@ -129,6 +141,7 @@ export abstract class BaseGameScene extends Phaser.Scene {
   protected lose(): void {
     if (this.finished) return;
     this.finished = true;
+    playSound('lose');
     showResultPanel(
       this,
       'lose',

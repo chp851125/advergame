@@ -6,6 +6,7 @@ import { addText } from '../../core/ui';
 import { createBee, createDog, createRock, drawArena, drawHive, drawStroke } from './art';
 import { LEVELS, type LevelDef, TIERS, hintFor } from './levels';
 import { DRAW_TOP, type MatterLib, MIN_LENGTH, Pen, SURVIVE_FRAMES, Sim } from './sim';
+import { playSound } from '../../core/audio';
 
 const FRAME_MS = 1000 / 60;
 const RESULT_DELAY_MS = 550;
@@ -113,6 +114,7 @@ export class DrawShieldScene extends BaseGameScene {
     }
     const matter = (Phaser.Physics.Matter as unknown as { Matter: MatterLib }).Matter;
     this.sim = new Sim(matter, this.def, pen.points);
+    playSound('buzz');
     this.message.setText('');
   }
 

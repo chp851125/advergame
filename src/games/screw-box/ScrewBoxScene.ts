@@ -9,6 +9,7 @@ import {
   ACTIVE_BOXES, BOX_SIZE, type BoxLevel, PLATE_HALF, SCREW_R, type State, TIERS, TUTORIAL_COUNT,
   accessible, canTake, cloneState, generateLevel, initialState, isStuck, isWon, pose, remaining, take,
 } from './levels';
+import { playSound } from '../../core/audio';
 
 const COLORS = [0xff5a5a, 0x4f8cff, 0xffd43b, 0x3ecf8e, 0xb16cea, 0xff8fc7];
 const TAP_RADIUS = 36;
@@ -177,10 +178,12 @@ export class ScrewBoxScene extends BaseGameScene {
     const open = accessible(this.level, this.state.removed);
     const hit = near.filter(({ i }) => open.includes(i)).sort((a, b) => a.d - b.d)[0];
     if (!hit) {
+      playSound('bump');
       this.say('這顆被上層木板擋住了');
       return;
     }
     if (!canTake(this.level, this.state, hit.i)) {
+      playSound('bump');
       this.say('暫存格滿了，只能拆目前盒子的顏色');
       this.shake(this.screws.get(hit.i));
       return;
@@ -192,6 +195,7 @@ export class ScrewBoxScene extends BaseGameScene {
     const screw = this.level.screws[index];
     this.history.push(cloneState(this.state));
     const move = take(this.level, this.state, index);
+    playSound('screw');
     this.say('');
     this.screws.get(index)?.destroy();
     this.screws.delete(index);
@@ -245,6 +249,7 @@ export class ScrewBoxScene extends BaseGameScene {
       const holes = this.level.plates[index].screws.map((s) => rotateAbout(this.level.screws[s], view.pivot, view.angle));
       view.g.destroy();
       const posed = drawPlate(this, rotateSegs(segs, view.pivot, view.angle), PLATE_HALF, WOOD[index % WOOD.length], holes);
+      playSound('drop');
       dropPlate(this, posed, center);
       this.plates[index] = undefined;
       return;

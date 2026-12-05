@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { playSound } from '../core/audio';
 import { fillRoundedGradient } from '../core/art';
 import { GAMES } from '../core/GameRegistry';
 import { GAME_HEIGHT, GAME_WIDTH, Palette, shade } from '../core/Palette';
@@ -122,7 +123,9 @@ export class LevelGridScene extends Phaser.Scene {
     cell.on('pointerup', () => {
       const tapped = pressed && !this.isScrolling();
       release();
-      if (tapped) onTap();
+      if (!tapped) return;
+      playSound('click');
+      onTap();
     });
     return cell;
   }

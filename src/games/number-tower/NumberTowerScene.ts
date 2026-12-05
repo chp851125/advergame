@@ -5,6 +5,7 @@ import { GAME_WIDTH, Palette } from '../../core/Palette';
 import { TAP_SLOP, addText } from '../../core/ui';
 import { createRoom, drawBattlements, drawPrincess, drawRoomFrame, formatPower, roomLabel } from './art';
 import { TIERS, type TowerLevel, apply, generateLevel } from './levels';
+import { playSound } from '../../core/audio';
 
 const GROUND = 1150;
 const MAX_ROOM_H = 130;
@@ -212,6 +213,7 @@ export class NumberTowerScene extends BaseGameScene {
     const next = apply(this.state.power, room);
     const view = this.rooms[i];
     if (next === null) {
+      playSound('bump');
       this.powerText.setText('0').setColor('#ff8787');
       this.cameras.main.shake(200, 0.012);
       this.tweens.add({ targets: this.hero, angle: 120, scale: 0.4, alpha: 0, duration: 380 });
@@ -221,6 +223,7 @@ export class NumberTowerScene extends BaseGameScene {
     this.history.push({ ...this.state, cleared: [...this.state.cleared] });
     this.state.cleared[i] = true;
     this.state.power = next;
+    playSound(room.kind === 'monster' ? 'hit' : room.kind === 'sub' || room.kind === 'div' ? 'bump' : 'coin');
     burst(this, view.x + ROOM_W * 0.22, view.y, 'spark');
     (view.list.slice(1) as Phaser.GameObjects.Text[]).forEach((o) => o.destroy());
     drawRoomFrame((view.list[0] as Phaser.GameObjects.Graphics).clear(), ROOM_W, this.roomH, true);

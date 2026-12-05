@@ -5,6 +5,7 @@ import { GAME_WIDTH, Palette } from '../../core/Palette';
 import { TAP_SLOP, addText } from '../../core/ui';
 import { type PipeLevel, TIERS, flow, generateLevel, rotate } from './levels';
 import { type TileView, createTile, drawLeak, paintTile } from './tile';
+import { playSound } from '../../core/audio';
 
 const BOARD_W = 690;
 const BOARD_H = 880;
@@ -106,6 +107,7 @@ export class PipeConnectScene extends BaseGameScene {
   private tapTile(i: number): void {
     if (this.solved) return;
     this.history.push(i);
+    playSound('turn');
     this.turn(i, 1);
   }
 

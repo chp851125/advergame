@@ -7,6 +7,7 @@ import { type HoleView, createHole, createItem, paintHole } from './art';
 import { FIELD_H, FIELD_W, KINDS, type Kind, type LevelDef } from './layout';
 import { TIERS, levelAt } from './levels';
 import { type State, THRESHOLDS, createState, levelOf, moveTo, radiusOf } from './sim';
+import { playSound } from '../../core/audio';
 
 const LEFT = (GAME_WIDTH - FIELD_W) / 2;
 const TOP = 270;
@@ -128,6 +129,7 @@ export class BlackholeScene extends BaseGameScene {
       if (levelOf(this.sim.points) !== levelOf(before)) {
         this.tweens.add({ targets: this.hole.box, scale: { from: 1.3, to: 1 }, duration: 240, ease: 'Back.easeOut' });
         burst(this, this.hole.box.x, this.hole.box.y, 'spark');
+        playSound('level');
       }
       this.refresh();
     }
@@ -142,6 +144,7 @@ export class BlackholeScene extends BaseGameScene {
   }
 
   private swallow(i: number): void {
+    playSound('gulp');
     const view = this.items[i];
     this.tweens.add({
       targets: view,
@@ -154,6 +157,7 @@ export class BlackholeScene extends BaseGameScene {
       onComplete: () => view.destroy(),
     });
     if (this.def.items[i].kind === 'bomb' && !this.done) {
+      playSound('boom');
       this.cameras.main.shake(250, 0.015);
       this.finish(false, '吞到炸彈了');
     }
