@@ -1,73 +1,83 @@
 import Phaser from 'phaser';
 import { Palette, shade } from '../../core/Palette';
 import { addText } from '../../core/ui';
-import { PILL } from './levels';
+import { KINDS, type Kind } from './levels';
 
 const HOLE_RIM = 0x7048e8;
+const TEXTURE = 96;
+/** 圖案以半徑約 36 繪製，再依物件半徑縮放 */
+const ART_RADIUS = 36;
 
-/** 尺寸 1-5：糖果、小雞、樹、汽車、房子 */
-function drawThing(g: Phaser.GameObjects.Graphics, kind: string): void {
+function drawThing(g: Phaser.GameObjects.Graphics, kind: Kind): void {
   const white = Palette.white;
   const ink = Palette.ink;
   switch (kind) {
-    case '1':
-      g.fillStyle(0xff6fa5, 1).fillTriangle(-26, -12, -26, 12, -8, 0).fillTriangle(26, -12, 26, 12, 8, 0);
-      g.fillCircle(0, 0, 15);
-      g.fillStyle(white, 0.7).fillEllipse(-5, -6, 10, 7);
+    case 'candy':
+      g.fillStyle(0xff6fa5, 1).fillTriangle(-36, -17, -36, 17, -11, 0).fillTriangle(36, -17, 36, 17, 11, 0);
+      g.fillCircle(0, 0, 22);
+      g.fillStyle(white, 0.7).fillEllipse(-7, -8, 14, 10);
       break;
-    case '2':
-      g.fillStyle(0xffd43b, 1).fillCircle(0, 4, 23).fillCircle(0, -17, 7);
-      g.fillStyle(0xff922b, 1).fillTriangle(-7, 5, 7, 5, 0, 15);
-      g.fillStyle(ink, 1).fillCircle(-9, -3, 4).fillCircle(9, -3, 4);
+    case 'berry':
+      g.fillStyle(0xfa5252, 1).fillCircle(-12, -5, 19).fillCircle(12, -5, 19).fillTriangle(-30, 2, 30, 2, 0, 35);
+      g.fillStyle(0x40c057, 1).fillTriangle(-18, -22, 18, -22, 0, -8).fillRoundedRect(-3, -34, 6, 14, 3);
+      g.fillStyle(0xffe066, 1).fillCircle(-12, 2, 3).fillCircle(10, 6, 3).fillCircle(-1, 18, 3);
       break;
-    case '3':
-      g.fillStyle(0xa9714b, 1).fillRoundedRect(-6, 8, 12, 24, 4);
-      g.fillStyle(0x2f9e55, 1).fillCircle(-15, 2, 17).fillCircle(15, 2, 17);
-      g.fillStyle(0x51cf75, 1).fillCircle(0, -14, 21);
+    case 'donut':
+      g.fillStyle(0xe8a35c, 1).fillCircle(0, 0, 36);
+      g.fillStyle(0xf783ac, 1).fillCircle(0, -3, 29);
+      g.fillStyle(0x7c4a2d, 1).fillCircle(0, 0, 11);
+      g.fillStyle(white, 1).fillRect(-20, -12, 9, 4).fillRect(10, -20, 4, 9).fillRect(14, 8, 9, 4).fillRect(-12, 14, 4, 9);
       break;
-    case '4':
-      g.fillStyle(0xff6b6b, 1).fillRoundedRect(-21, -23, 40, 28, 12).fillRoundedRect(-34, -6, 68, 27, 11);
-      g.fillStyle(0xd0ebff, 1).fillRoundedRect(-15, -17, 13, 13, 4).fillRoundedRect(2, -17, 13, 13, 4);
-      g.fillStyle(ink, 1).fillCircle(-19, 22, 10).fillCircle(19, 22, 10);
-      g.fillStyle(white, 1).fillCircle(-19, 22, 3).fillCircle(19, 22, 3);
+    case 'duck':
+      g.fillStyle(0xffd43b, 1).fillCircle(0, 5, 31).fillCircle(0, -24, 10);
+      g.fillStyle(0xff922b, 1).fillTriangle(-10, 6, 10, 6, 0, 20);
+      g.fillStyle(ink, 1).fillCircle(-12, -4, 5).fillCircle(12, -4, 5);
       break;
-    default:
+    case 'cupcake':
+      g.fillStyle(0x74c0fc, 1).fillRoundedRect(-25, 2, 50, 33, { tl: 0, tr: 0, bl: 12, br: 12 });
+      g.fillStyle(0xfff0f6, 1).fillCircle(-18, 0, 16).fillCircle(18, 0, 16).fillCircle(0, -10, 21);
+      g.fillStyle(0xfa5252, 1).fillCircle(0, -29, 8);
+      break;
+    case 'tree':
+      g.fillStyle(0xa9714b, 1).fillRoundedRect(-7, 8, 14, 28, 5);
+      g.fillStyle(0x2f9e55, 1).fillCircle(-17, 2, 20).fillCircle(17, 2, 20);
+      g.fillStyle(0x51cf75, 1).fillCircle(0, -14, 23);
+      break;
+    case 'car':
+      g.fillStyle(0xff6b6b, 1).fillRoundedRect(-22, -25, 42, 30, 13).fillRoundedRect(-36, -6, 72, 29, 12);
+      g.fillStyle(0xd0ebff, 1).fillRoundedRect(-16, -19, 14, 14, 4).fillRoundedRect(2, -19, 14, 14, 4);
+      g.fillStyle(ink, 1).fillCircle(-20, 23, 11).fillCircle(20, 23, 11);
+      g.fillStyle(white, 1).fillCircle(-20, 23, 4).fillCircle(20, 23, 4);
+      break;
+    case 'house':
       g.fillStyle(0xffe8cc, 1).fillRoundedRect(-28, -10, 56, 44, 6);
       g.fillStyle(0x4f8cff, 1).fillTriangle(-37, -8, 37, -8, 0, -40);
       g.fillStyle(0xa9714b, 1).fillRoundedRect(-9, 10, 18, 24, 4);
       g.fillStyle(0x74c0fc, 1).fillRect(-23, 0, 11, 11).fillRect(12, 0, 11, 11);
+      break;
+    case 'bomb':
+      g.fillStyle(0xff5a5a, 0.35).fillCircle(0, 0, 36);
+      g.fillStyle(0x212529, 1).fillCircle(-2, 4, 27);
+      g.fillStyle(0x868e96, 1).fillRoundedRect(8, -27, 17, 15, 4);
+      g.fillStyle(0xffd43b, 1).fillCircle(25, -29, 8);
+      g.fillStyle(white, 0.6).fillCircle(-12, -6, 7);
   }
 }
 
-export interface ItemView {
-  box: Phaser.GameObjects.Container;
-  kind: string;
-  badge: Phaser.GameObjects.Graphics;
+const textureKey = (kind: Kind): string => `hole-${kind}`;
+
+function ensureTexture(scene: Phaser.Scene, kind: Kind): void {
+  if (scene.textures.exists(textureKey(kind))) return;
+  const g = scene.make.graphics({ x: 0, y: 0 }, false);
+  g.translateCanvas(TEXTURE / 2, TEXTURE / 2);
+  drawThing(g, kind);
+  g.generateTexture(textureKey(kind), TEXTURE, TEXTURE);
+  g.destroy();
 }
 
-export function createItem(scene: Phaser.Scene, x: number, y: number, kind: string): ItemView {
-  const g = scene.add.graphics();
-  g.fillStyle(Palette.shadow, 0.25).fillEllipse(0, 32, 56, 14);
-  const badge = scene.add.graphics();
-  const pill = kind === PILL;
-  if (pill) {
-    g.fillStyle(0x9775fa, 1).fillRoundedRect(-30, -17, 60, 34, 17);
-    g.fillStyle(Palette.white, 1).fillRoundedRect(0, -17, 30, 34, { tl: 0, bl: 0, tr: 17, br: 17 });
-  } else {
-    drawThing(g, kind);
-  }
-  const label = pill ? addText(scene, 0, 30, '降一級', 18) : addText(scene, 26, 26, kind, 22);
-  label.setShadow(0, 2, 'rgba(0,0,0,0.6)', 2);
-  const box = scene.add.container(x, y, [g, badge, label]).setDepth(20);
-  return { box, kind, badge };
-}
-
-/** 數字底色：綠色代表目前吞得下 */
-export function paintBadge(view: ItemView, edible: boolean): void {
-  if (view.kind === PILL) return;
-  view.badge.clear();
-  view.badge.fillStyle(Palette.white, 1).fillCircle(26, 26, 18);
-  view.badge.fillStyle(edible ? Palette.success : Palette.neutral, 1).fillCircle(26, 26, 15);
+export function createItem(scene: Phaser.Scene, x: number, y: number, kind: Kind): Phaser.GameObjects.Image {
+  ensureTexture(scene, kind);
+  return scene.add.image(x, y, textureKey(kind)).setScale(KINDS[kind].radius / ART_RADIUS).setDepth(20);
 }
 
 export interface HoleView {
@@ -80,54 +90,22 @@ export interface HoleView {
 export function createHole(scene: Phaser.Scene, x: number, y: number): HoleView {
   const body = scene.add.graphics();
   const swirl = scene.add.graphics();
-  const label = addText(scene, 0, 0, '', 30);
+  const label = addText(scene, 0, 0, '', 26);
   const box = scene.add.container(x, y, [body, swirl, label]).setDepth(10);
   scene.tweens.add({ targets: swirl, angle: 360, duration: 2400, repeat: -1 });
   return { box, body, swirl, label };
 }
 
-export function paintHole(view: HoleView, level: number): void {
-  const r = 24 + level * 4;
+export function paintHole(view: HoleView, r: number, level: number): void {
   view.body.clear();
   view.body.fillStyle(HOLE_RIM, 0.35).fillCircle(0, 0, r + 7);
   view.body.fillStyle(HOLE_RIM, 1).fillCircle(0, 0, r);
-  view.body.fillStyle(Palette.shadow, 1).fillCircle(0, 0, r - 7);
+  view.body.fillStyle(Palette.shadow, 1).fillCircle(0, 0, r - 6);
   view.swirl.clear().lineStyle(4, shade(HOLE_RIM, 0.45), 0.9);
   for (let i = 0; i < 3; i++) {
     const start = (i * Math.PI * 2) / 3;
     view.swirl.beginPath();
-    view.swirl.arc(0, 0, r - 13, start, start + 1.1).strokePath();
+    view.swirl.arc(0, 0, r - 11, start, start + 1.1).strokePath();
   }
   view.label.setText(String(level));
-}
-
-export function drawFloor(g: Phaser.GameObjects.Graphics, x: number, y: number, size: number, alt: boolean): void {
-  g.fillStyle(alt ? 0xe3e8fa : 0xd6ddf5, 1).fillRect(x - size / 2, y - size / 2, size, size);
-}
-
-export function drawWall(g: Phaser.GameObjects.Graphics, x: number, y: number, size: number): void {
-  const h = size / 2;
-  g.fillStyle(0x3b4474, 1).fillRoundedRect(x - h + 1, y - h + 1, size - 2, size - 2, 14);
-  g.fillStyle(0x5a659f, 1).fillRoundedRect(x - h + 5, y - h + 4, size - 10, size - 18, 11);
-}
-
-/** 窄門：兩側門柱夾出通道；vertical 代表上下通行 */
-export function drawGate(
-  g: Phaser.GameObjects.Graphics,
-  x: number,
-  y: number,
-  size: number,
-  limit: number,
-  vertical: boolean,
-  open: boolean,
-): void {
-  const h = size / 2;
-  const post = (size - 34 - limit * 8) / 2;
-  const color = open ? Palette.success : Palette.danger;
-  for (const side of [-1, 1]) {
-    const from = side < 0 ? -h : h - post;
-    const [px, py, w, t] = vertical ? [x + from, y - 20, post, 40] : [x - 20, y + from, 40, post];
-    g.fillStyle(0x3b4474, 1).fillRoundedRect(px, py, w, t, 6);
-    g.fillStyle(color, 1).fillRoundedRect(px + 4, py + 4, w - 8, t - 8, 3);
-  }
 }
