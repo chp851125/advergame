@@ -10,6 +10,7 @@ import { GAME_HEIGHT, GAME_WIDTH } from './core/Palette';
 import { installBackGuard } from './core/backGuard';
 import { BlackholeScene } from './games/blackhole/BlackholeScene';
 import { CrowdGatesScene } from './games/crowd-gates/CrowdGatesScene';
+import { DrawShieldScene } from './games/draw-shield/DrawShieldScene';
 import { NumberTowerScene } from './games/number-tower/NumberTowerScene';
 import { ParkingJamScene }from './games/parking-jam/ParkingJamScene';
 import { PinPullScene } from './games/pin-pull/PinPullScene';
@@ -32,7 +33,7 @@ const game = new Phaser.Game({
     BootScene, LobbyScene, DifficultyScene, LevelSelectScene, LevelGridScene, PlaceholderScene,
     CrowdGatesScene, WaterSortScene, ParkingJamScene, PipeConnectScene, BlackholeScene,
     PinPullScene, NumberTowerScene, ScrewPuzzleScene, ScrewBoxScene,
-    ConfirmScene,
+    DrawShieldScene, ConfirmScene,
   ],
 });
 
