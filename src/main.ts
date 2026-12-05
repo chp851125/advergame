@@ -14,6 +14,8 @@ import { NumberTowerScene } from './games/number-tower/NumberTowerScene';
 import { ParkingJamScene }from './games/parking-jam/ParkingJamScene';
 import { PinPullScene } from './games/pin-pull/PinPullScene';
 import { PipeConnectScene } from './games/pipe-connect/PipeConnectScene';
+import { ScrewBoxScene } from './games/screw-box/ScrewBoxScene';
+import { ScrewPuzzleScene } from './games/screw-puzzle/ScrewPuzzleScene';
 import { WaterSortScene } from './games/water-sort/WaterSortScene';
 
 const game = new Phaser.Game({
@@ -29,7 +31,7 @@ const game = new Phaser.Game({
   scene: [
     BootScene, LobbyScene, DifficultyScene, LevelSelectScene, LevelGridScene, PlaceholderScene,
     CrowdGatesScene, WaterSortScene, ParkingJamScene, PipeConnectScene, BlackholeScene,
-    PinPullScene, NumberTowerScene,
+    PinPullScene, NumberTowerScene, ScrewPuzzleScene, ScrewBoxScene,
     ConfirmScene,
   ],
 });

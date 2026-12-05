@@ -3,6 +3,8 @@ import { TIERS as TOWER_TIERS } from '../games/number-tower/levels';
 import { MODES as PARKING_MODES, TIERS as PARKING_TIERS } from '../games/parking-jam/levels';
 import { TIERS as PIN_TIERS } from '../games/pin-pull/levels';
 import { TIERS as PIPE_TIERS } from '../games/pipe-connect/levels';
+import { TIERS as BOX_TIERS } from '../games/screw-box/levels';
+import { TIERS as SCREW_TIERS } from '../games/screw-puzzle/levels';
 import { TIERS } from '../games/water-sort/levels';
 import { type Difficulty, THREE_LEVELS } from './mode';
 
@@ -61,6 +63,15 @@ export const GAMES: GameDef[] = [
     status: 'ready',
     levelSelect: { playKey: 'pin-pull-play', groups: PIN_TIERS },
   },
-  def('screw-puzzle', '螺絲拆解', '拆螺絲讓木板落下', 0xc98a4b, 'handmade'),
+  {
+    ...def('screw-puzzle', '螺絲移洞', '換孔位讓木板落下', 0xc98a4b, 'generated'),
+    status: 'ready',
+    levelSelect: { playKey: 'screw-puzzle-play', groups: SCREW_TIERS },
+  },
+  {
+    ...def('screw-box', '螺絲收納盒', '同色三顆裝滿一盒', 0x20a4a0, 'generated'),
+    status: 'ready',
+    levelSelect: { playKey: 'screw-box-play', groups: BOX_TIERS },
+  },
   def('draw-shield', '畫線保護', '一筆畫出你的防線', 0xf76757, 'handmade'),
 ];
