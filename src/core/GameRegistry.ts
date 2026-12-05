@@ -47,7 +47,7 @@ export const GAMES: GameDef[] = [
   },
   def('number-tower', '數字攻塔', '挑對順序越打越強', 0x845ef7, 'generated'),
   {
-    ...def('blackhole', '黑洞吞噬', '由小到大吞下一切', 0x5c5fc9, 'handmade'),
+    ...def('blackhole', '黑洞吞噬', '限時吞光指定目標', 0x5c5fc9, 'handmade'),
     status: 'ready',
     levelSelect: { playKey: 'blackhole-play', groups: HOLE_TIERS },
   },
