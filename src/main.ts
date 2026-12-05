@@ -8,6 +8,7 @@ import { LobbyScene } from './scenes/LobbyScene';
 import { PlaceholderScene } from './scenes/PlaceholderScene';
 import { GAME_HEIGHT, GAME_WIDTH } from './core/Palette';
 import { installBackGuard } from './core/backGuard';
+import { installEscKey } from './core/escKey';
 import { BlackholeScene } from './games/blackhole/BlackholeScene';
 import { CrowdGatesScene } from './games/crowd-gates/CrowdGatesScene';
 import { DrawShieldScene } from './games/draw-shield/DrawShieldScene';
@@ -38,3 +39,4 @@ const game = new Phaser.Game({
 });
 
 installBackGuard(game);
+installEscKey(game);

@@ -3,7 +3,8 @@ import { fillRoundedGradient } from '../core/art';
 import { GAMES } from '../core/GameRegistry';
 import { GAME_HEIGHT, GAME_WIDTH, Palette, shade } from '../core/Palette';
 import { getLastPlayed, isCleared } from '../core/progress';
-import { TAP_SLOP, addText, createButton, drawGradientBg } from '../core/ui';
+import { setupScroll } from '../core/scroll';
+import { addText, createButton, drawGradientBg } from '../core/ui';
 import { createVariantButton } from '../core/variantButton';
 
 const COLS = 5;
@@ -18,10 +19,7 @@ export class LevelGridScene extends Phaser.Scene {
   private gameId = '';
   private groupId = '';
   private content!: Phaser.GameObjects.Container;
-  private minY = 0;
-  private startY = 0;
-  private startContentY = 0;
-  private dragging = false;
+  private isScrolling: () => boolean = () => false;
 
   constructor() {
     super('LevelGridScene');
@@ -40,7 +38,6 @@ export class LevelGridScene extends Phaser.Scene {
       this.scene.start('LobbyScene');
       return;
     }
-    this.dragging = false;
     drawGradientBg(this, shade(group.color, -0.55), Palette.bgBottom);
     createButton(this, 110, 60, 180, 68, '返回', () => this.scene.start('LevelSelectScene', { id: this.gameId }));
     createVariantButton(this, GAME_WIDTH - 110, 60, def, () =>
@@ -63,22 +60,11 @@ export class LevelGridScene extends Phaser.Scene {
 
     const rows = Math.ceil(group.count / COLS);
     const height = VIEW_TOP + PAD * 2 + rows * (CELL + GAP);
-    this.minY = Math.min(0, GAME_HEIGHT - height);
-    this.setupDrag();
-  }
-
-  private setupDrag(): void {
-    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      this.startY = p.y;
-      this.startContentY = this.content.y;
-      this.dragging = false;
-    });
-    this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
-      if (!p.isDown) return;
-      const dy = p.y - this.startY;
-      if (Math.abs(dy) > TAP_SLOP) this.dragging = true;
-      if (this.dragging) this.content.y = Phaser.Math.Clamp(this.startContentY + dy, this.minY, 0);
-    });
+    const minY = Math.min(0, GAME_HEIGHT - height);
+    // 上次玩的關卡捲到畫面中段
+    const lastRowY = Math.floor(Math.max(0, last ?? 0) / COLS) * (CELL + GAP);
+    this.content.y = Phaser.Math.Clamp((GAME_HEIGHT - VIEW_TOP) / 2 - lastRowY, minY, 0);
+    this.isScrolling = setupScroll(this, this.content, minY);
   }
 
   private createCell(
@@ -134,7 +120,7 @@ export class LevelGridScene extends Phaser.Scene {
     });
     cell.on('pointerout', release);
     cell.on('pointerup', () => {
-      const tapped = pressed && !this.dragging;
+      const tapped = pressed && !this.isScrolling();
       release();
       if (tapped) onTap();
     });

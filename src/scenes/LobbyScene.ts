@@ -2,7 +2,8 @@ import Phaser from 'phaser';
 import { fillRoundedGradient } from '../core/art';
 import { GAMES, type GameDef } from '../core/GameRegistry';
 import { GAME_HEIGHT, GAME_WIDTH, Palette, shade } from '../core/Palette';
-import { TAP_SLOP, addText, drawGradientBg } from '../core/ui';
+import { setupScroll } from '../core/scroll';
+import { addText, drawGradientBg } from '../core/ui';
 
 const CARD_W = 320;
 const CARD_H = 270;
@@ -11,17 +12,15 @@ const GRID_TOP = 170;
 
 export class LobbyScene extends Phaser.Scene {
   private content!: Phaser.GameObjects.Container;
-  private minY = 0;
-  private startY = 0;
-  private startContentY = 0;
-  private dragging = false;
+  private isScrolling: () => boolean = () => false;
+  /** 回到大廳時停在原本的捲動位置 */
+  private scrollY = 0;
 
   constructor() {
     super('LobbyScene');
   }
 
   create(): void {
-    this.dragging = false;
     drawGradientBg(this, Palette.bgTop, Palette.bgBottom);
     this.content = this.add.container(0, 0);
 
@@ -40,22 +39,10 @@ export class LobbyScene extends Phaser.Scene {
 
     const rows = Math.ceil(GAMES.length / 2);
     const height = GRID_TOP + rows * (CARD_H + GAP) + 20;
-    this.minY = Math.min(0, GAME_HEIGHT - height);
-    this.setupDrag();
-  }
-
-  private setupDrag(): void {
-    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      this.startY = p.y;
-      this.startContentY = this.content.y;
-      this.dragging = false;
-    });
-    this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
-      if (!p.isDown) return;
-      const dy = p.y - this.startY;
-      if (Math.abs(dy) > TAP_SLOP) this.dragging = true;
-      if (this.dragging) this.content.y = Phaser.Math.Clamp(this.startContentY + dy, this.minY, 0);
-    });
+    const minY = Math.min(0, GAME_HEIGHT - height);
+    this.content.y = Phaser.Math.Clamp(this.scrollY, minY, 0);
+    this.isScrolling = setupScroll(this, this.content, minY);
+    this.events.once('shutdown', () => (this.scrollY = this.content.y));
   }
 
   private createCard(def: GameDef, x: number, y: number): Phaser.GameObjects.Container {
@@ -88,7 +75,7 @@ export class LobbyScene extends Phaser.Scene {
     });
     card.on('pointerout', release);
     card.on('pointerup', () => {
-      const tapped = pressed && !this.dragging;
+      const tapped = pressed && !this.isScrolling();
       release();
       if (!tapped) return;
       if (def.status !== 'ready') this.scene.start('PlaceholderScene', { id: def.id });

@@ -18,13 +18,15 @@ export function openDialog(
   };
   close = dismiss;
   manager.pause(under.scene.key);
+  const closeThen = (next: () => void) => () => {
+    dismiss();
+    next();
+  };
   manager.run('ConfirmScene', {
     ...data,
+    extras: data.extras?.map((e) => ({ ...e, onClick: closeThen(e.onClick) })),
     onCancel: dismiss,
-    onConfirm: action && (() => {
-      dismiss();
-      action();
-    }),
+    onConfirm: action && closeThen(action),
   } satisfies ConfirmData);
   manager.bringToTop('ConfirmScene');
 }
