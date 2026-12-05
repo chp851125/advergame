@@ -11,6 +11,7 @@ import { installBackGuard } from './core/backGuard';
 import { installEscKey } from './core/escKey';
 import { ArrowOutScene } from './games/arrow-out/ArrowOutScene';
 import { BusJamScene } from './games/bus-jam/BusJamScene';
+import { RopeUntangleScene } from './games/rope-untangle/RopeUntangleScene';
 import { BlackholeScene } from './games/blackhole/BlackholeScene';
 import { CrowdGatesScene } from './games/crowd-gates/CrowdGatesScene';
 import { DrawShieldScene } from './games/draw-shield/DrawShieldScene';
@@ -36,7 +37,7 @@ const game = new Phaser.Game({
     BootScene, LobbyScene, DifficultyScene, LevelSelectScene, LevelGridScene, PlaceholderScene,
     CrowdGatesScene, WaterSortScene, ParkingJamScene, PipeConnectScene, BlackholeScene,
     PinPullScene, NumberTowerScene, ScrewPuzzleScene, ScrewBoxScene,
-    DrawShieldScene, ArrowOutScene, BusJamScene, ConfirmScene,
+    DrawShieldScene, ArrowOutScene, BusJamScene, RopeUntangleScene, ConfirmScene,
   ],
 });
 

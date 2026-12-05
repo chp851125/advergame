@@ -3,6 +3,7 @@ import { TIERS as SHIELD_TIERS } from '../games/draw-shield/levels';
 import { TIERS as TOWER_TIERS } from '../games/number-tower/levels';
 import { TIERS as ARROW_TIERS } from '../games/arrow-out/levels';
 import { TIERS as BUS_TIERS } from '../games/bus-jam/levels';
+import { TIERS as ROPE_TIERS } from '../games/rope-untangle/levels';
 import { MODES as PARKING_MODES, TIERS as PARKING_TIERS } from '../games/parking-jam/levels';
 import { TIERS as PIN_TIERS } from '../games/pin-pull/levels';
 import { TIERS as PIPE_TIERS } from '../games/pipe-connect/levels';
@@ -90,5 +91,10 @@ export const GAMES: GameDef[] = [
     ...def('bus-jam', '公車載客', '排好順序再上車', 0xe8830c, 'generated'),
     status: 'ready',
     levelSelect: { playKey: 'bus-jam-play', groups: BUS_TIERS },
+  },
+  {
+    ...def('rope-untangle', '解繩子', '步步都得精打細算', 0xb0589f, 'generated'),
+    status: 'ready',
+    levelSelect: { playKey: 'rope-untangle-play', groups: ROPE_TIERS },
   },
 ];
