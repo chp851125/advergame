@@ -179,5 +179,20 @@ function drawIcon(g: Phaser.GameObjects.Graphics, id: string, x: number, y: numb
       g.fillStyle(0xff6b6b, 1).fillCircle(x - 20, y + 52, 9);
       g.fillStyle(yellow, 1).fillCircle(x + 8, y + 52, 9);
       break;
+    case 'rope-untangle': {
+      const knots: [number, number, number][] = [[-72, -42, 0xff6b6b], [70, 42, 0xff6b6b], [68, -44, yellow],
+        [-70, 40, yellow], [-4, -54, 0x69db7c], [8, 54, 0x69db7c]];
+      for (let i = 0; i < knots.length; i += 2) {
+        const [ax, ay, c] = knots[i];
+        const [bx, by] = knots[i + 1];
+        g.lineStyle(14, dark, 1).lineBetween(x + ax, y + ay, x + bx, y + by);
+        g.lineStyle(9, c, 1).lineBetween(x + ax, y + ay, x + bx, y + by);
+      }
+      for (const [kx, ky, c] of knots) {
+        g.fillStyle(c, 1).fillCircle(x + kx, y + ky, 13);
+        g.fillStyle(white, 1).fillCircle(x + kx, y + ky, 5);
+      }
+      break;
+    }
   }
 }
